@@ -134,7 +134,7 @@ grafana:
       enabled: true
       label: grafana_dashboard
       searchNamespaces: ALL
-  # Pod logs, see apps/loki.yaml
+  # Pod logs, see apps/logging.yaml
   additionalDataSources:
     - name: Loki
       type: loki
