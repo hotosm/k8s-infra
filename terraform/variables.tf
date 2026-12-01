@@ -111,7 +111,7 @@ variable "prometheus_hostname" {
 
 variable "kubernetes_version" {
   type        = string
-  default     = "1.34"
+  default     = "1.35"
   description = <<-EOT
   A version string that we append to certain resources to make them unique
   EOT
@@ -119,7 +119,7 @@ variable "kubernetes_version" {
 
 variable "ebs_driver_version" {
   type        = string
-  default     = "v1.62.0-eksbuild.1"
+  default     = "v1.68.1-eksbuild.1"
   description = <<-EOT
   EBS CSI Driver version
   cmd: aws eks describe-addon-versions --kubernetes-version <kubernetes-version>
@@ -128,7 +128,7 @@ variable "ebs_driver_version" {
 
 variable "vpc_cni_version" {
   type        = string
-  default     = "v1.22.2-eksbuild.1"
+  default     = "v1.22.4-eksbuild.14"
   description = <<-EOT
   Amazon VPC CNI add-on version. Compatible with Kubernetes 1.29-1.36.
   cmd: aws eks describe-addon-versions --addon-name vpc-cni --kubernetes-version <kubernetes-version>
@@ -137,16 +137,16 @@ variable "vpc_cni_version" {
 
 variable "coredns_version" {
   type        = string
-  default     = "v1.12.4-eksbuild.18"
+  default     = "v1.13.2-eksbuild.75"
   description = <<-EOT
-  CoreDNS add-on version. Compatible with Kubernetes 1.34.
+  CoreDNS add-on version. Compatible with Kubernetes 1.35.
   cmd: aws eks describe-addon-versions --addon-name coredns --kubernetes-version <kubernetes-version>
   EOT
 }
 
 variable "kube_proxy_version" {
   type        = string
-  default     = "v1.34.6-eksbuild.11"
+  default     = "v1.35.3-eksbuild.69"
   description = <<-EOT
   kube-proxy add-on version. Must match the control plane's minor version
   (or be at most 1 behind).
