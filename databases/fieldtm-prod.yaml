@@ -33,13 +33,13 @@ metadata:
     app.kubernetes.io/version: 18-3-system-trixie
 
 spec:
-  instances: 1
+  instances: 2
   description: "FieldTM Database"
   imageName: "ghcr.io/cloudnative-pg/postgis:18-3-system-trixie"
 
   primaryUpdateStrategy: unsupervised
-  # PDB (voluntary-eviction guard) disabled - single replica would otherwise block node drains on cluster upgrade
-  enablePDB: false
+  # PDB (voluntary-eviction guard) enabled - 2 instances, so node drains switch over to the replica
+  enablePDB: true
 
   postgresql:
     parameters:
