@@ -11,6 +11,55 @@ provider "helm" {
   }
 }
 
+locals {
+  # Response compression for every app behind the ingress
+  # = big reduction in bandwidth (brotli first, gzip backup)
+  ingress_compression = {
+    "use-gzip"      = "true"
+    "enable-brotli" = "true"
+    # gzip=5 brotli=4, cloudflare best practices
+    "gzip-level"   = "5"
+    "brotli-level" = "4"
+    # No point compressing less than ~1 KB
+    "gzip-min-length"   = "1024"
+    "brotli-min-length" = "1024"
+    "gzip-types"        = local.ingress_compressed_types
+    "brotli-types"      = local.ingress_compressed_types
+  }
+
+  # Text-like types only. text/html always compressed
+  # omit text/event-stream as compressing it buffers server-sent events
+  ingress_compressed_types = join(" ", [
+    "application/atom+xml",
+    "application/geo+json",
+    "application/javascript",
+    "application/json",
+    "application/ld+json",
+    "application/manifest+json",
+    "application/problem+json",
+    "application/rss+xml",
+    "application/vnd.google-earth.kml+xml",
+    "application/vnd.mapbox-vector-tile",
+    "application/vnd.ms-fontobject",
+    "application/wasm",
+    "application/x-javascript",
+    "application/x-ndjson",
+    "application/x-protobuf",
+    "application/xhtml+xml",
+    "application/xml",
+    "font/otf",
+    "font/ttf",
+    "image/svg+xml",
+    "image/x-icon",
+    "text/css",
+    "text/csv",
+    "text/javascript",
+    "text/markdown",
+    "text/plain",
+    "text/xml",
+  ])
+}
+
 resource "helm_release" "ingress" {
   name             = "ingress"
   repository       = "https://kubernetes.github.io/ingress-nginx"
@@ -51,6 +100,15 @@ resource "helm_release" "ingress" {
     name  = "controller.resources.requests.memory"
     value = "256Mi"
     type  = "string"
+  }
+
+  dynamic "set" {
+    for_each = local.ingress_compression
+    content {
+      name  = "controller.config.${set.key}"
+      value = set.value
+      type  = "string"
+    }
   }
 
   # Keep accepting connections for 15s after a pod is told to stop
