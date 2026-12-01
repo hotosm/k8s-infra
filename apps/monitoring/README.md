@@ -118,7 +118,7 @@ For anything ad-hoc, use **Explore** and paste the queries below.
 
 ## Logs (Loki)
 
-Alloy (`apps/alloy.yaml`) tails every pod's stdout into Loki (`apps/loki.yaml`),
+Alloy tails every pod's stdout into Loki (both in `apps/logging.yaml`),
 kept 30 days in S3 ("hotosm-k8s-loki-chunks", "hotosm-k8s-loki-ruler").
 
 In Grafana, **Drilldown -> Logs** browses by app with no

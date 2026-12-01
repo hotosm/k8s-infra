@@ -1,4 +1,4 @@
-# Alert when pod logs stop reaching Loki (apps/loki.yaml, apps/alloy.yaml).
+# Alert when pod logs stop reaching Loki (apps/logging.yaml).
 # Critical so they reach Slack: the chart's own rules for these are warnings.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
