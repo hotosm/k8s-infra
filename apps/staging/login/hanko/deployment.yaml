@@ -42,6 +42,8 @@ spec:
               value: "true"
             - name: THIRD_PARTY_COOKIE_DOMAIN
               value: ".hotosm.org"
+            - name: SESSION_LIFESPAN
+              value: "168h"
           ports:
             - name: http-public
               containerPort: 8000
