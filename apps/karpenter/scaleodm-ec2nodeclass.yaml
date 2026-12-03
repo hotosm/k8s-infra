@@ -171,6 +171,6 @@ spec:
     tool: scaleodm
 
   # Pin the AL2023 AMI release for prod (matches the shared autoscale class).
-  # AL2023 release_version: 1.34.9-20260625. Update on cluster upgrades.
+  # AL2023 release_version: 1.35.9-20261119. Update on cluster upgrades.
   amiSelectorTerms:
-    - alias: al2023@v20260625
+    - alias: al2023@v20261119
