@@ -16,12 +16,17 @@ spec:
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
+      # Forbid means a hung run would block every later one, so cap it below
+      # the 15 min schedule. A normal run takes ~2.5 min.
+      activeDeadlineSeconds: 840
       template:
         metadata:
           labels:
             app: oam-global-mosaic
         spec:
           restartPolicy: Never
+          # Reads pgSTAC and writes S3, never the Kubernetes API.
+          automountServiceAccountToken: false
           containers:
             - name: oam-global-mosaic
               image: ghcr.io/hotosm/openaerialmap/global-mosaic:main
