@@ -2,9 +2,10 @@
 # to grant / revoke access to contractors.
 contractorNamespaces:
   - login
+  - login-staging
   - oam
+  - oam-staging
   - opencost
   - loki
   - monitoring
   - argocd
-  - ingress-nginx
