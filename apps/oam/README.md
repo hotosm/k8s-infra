@@ -11,7 +11,7 @@ namespace.
 | tilepack-api | tilepack downloads | `tilepack-api/helm/values.yaml` |
 | global-tms | global PMTiles layer | chart defaults + `mosaic-cronjob.yaml` |
 | uploader-api | upload.imagery.hotosm.org | `uploader-api/helm/values.yaml`, see `uploader-api/README.md` |
-| ingest CronJobs | populate pgstac | `sync-oam.yaml`, `sync-maxar.yaml`, `sync-vantor.yaml` |
+| ingest CronJobs | populate pgstac | `sync-oam.yaml`, `sync-maxar.yaml`, `sync-planet.yaml`, `sync-vantor.yaml` |
 | ingest Jobs | one-off catalogue loads | `jobs/` |
 
 `browser-ingress.yaml` exists because of an upstream chart bug: on nginx,
@@ -27,9 +27,10 @@ in `eoapi.ingressPaths` and flag the browser entry; then this file can go.
 | --- | --- | --- |
 | `stac-ingest-oam` | legacy openaerialmap.org API | every 30 min |
 | `stac-ingest-maxar` | Maxar open data | every 3 hours |
+| `stac-ingest-planet` | Planet disaster data | every 3 hours |
 | `stac-ingest-vantor` | Vantor open data | every 3 hours |
 
-All three run the `stac-ingester` image, which is built from
+All four run the `stac-ingester` image, which is built from
 [hotosm/openaerialmap](https://github.com/hotosm/openaerialmap/tree/main/backend/stac-ingester)
 and tracks `main`.
 
