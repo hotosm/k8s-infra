@@ -37,6 +37,7 @@ spec:
           collections:
             - openaerialmap
             - vantor-opendata
+            - planet-opendata
 
     - repoURL: oci://ghcr.io/hotosm/charts/openaerialmap/uploader-api
       chart: uploader-api

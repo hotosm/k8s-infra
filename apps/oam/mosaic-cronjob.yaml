@@ -43,7 +43,7 @@ spec:
                 # STAC collections included in the browse footprints and density grid.
                 # See openaerialmap MADR 0008.
                 - name: FOOTPRINT_COLLECTIONS
-                  value: "openaerialmap,vantor-opendata"
+                  value: "openaerialmap,vantor-opendata,planet-opendata"
                 - name: S3_BUCKET
                   value: oin-hotosm-prod
                 - name: PGUSER
