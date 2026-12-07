@@ -1,4 +1,4 @@
-As of 06/03/2026 these secret vars are used by Field-TM:
+As of 04/12/2026 these secret vars are used by Field-TM:
 
 ```bash
 kubectl create secret generic field-tm-prod-secrets \
@@ -8,9 +8,6 @@ kubectl create secret generic field-tm-prod-secrets \
     --from-literal=ODK_CENTRAL_PASSWD='xxx' \
     --from-literal=QFIELDCLOUD_USER='xxx' \
     --from-literal=QFIELDCLOUD_PASSWORD='xxx' \
-    --from-literal=OSM_CLIENT_ID='xxx' \
-    --from-literal=OSM_SECRET_KEY='xxx' \
-    --from-literal=OSM_CLIENT_SECRET='xxx' \
     --from-literal=SENTRY_DSN='xxx' \
     --from-literal=RAW_DATA_API_AUTH_TOKEN='xxx' \
     --dry-run=client \

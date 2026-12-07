@@ -11,6 +11,10 @@ qfieldQgis:
 
 existingSecret:
   name: "field-tm-prod-secrets"
+
+auth:
+  provider: hotosm
+
 env:
   DEBUG: "False"
   LOG_LEVEL: "INFO"
@@ -18,18 +22,11 @@ env:
   FTM_DB_HOST: "fieldtm-db-prod-rw.postgres.svc.cluster.local"
   FTM_DB_NAME: "field_tm_prod"
   FTM_DB_USER: "field_tm_prod_rw"
-  # FIXME enable auth
-  AUTH_PROVIDER: "disabled"
-  # AUTH_PROVIDER: "hotosm"
   MONITORING: "sentry"
-  OSM_URL: "https://www.openstreetmap.org"
-  OSM_SCOPE: '["read_prefs","send_messages"]'
   RAW_DATA_API_URL: "https://api-prod.raw-data.hotosm.org/v1"
   ODK_CENTRAL_URL: "https://odk.hotosm.org"
   QFIELDCLOUD_URL: "https://app.qfield.cloud"
-  # Temp solution until organisations can have external collaborators
-  # on projects, despite not being in the organisation.
-  QFIELDCLOUD_PROJECT_OWNER: "spwoodcock"
+  QFIELDCLOUD_PROJECT_OWNER: "HOTOSM"
 
 ingress:
   enabled: true

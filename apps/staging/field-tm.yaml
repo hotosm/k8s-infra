@@ -1,0 +1,56 @@
+# Per-PR field-tm staging, from staging->main PRs. See field-tm/README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: field-tm-staging
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - pullRequest:
+        github:
+          owner: hotosm
+          repo: field-tm
+        requeueAfterSeconds: 300
+        filters:
+          - branchMatch: "^staging$"
+            targetBranchMatch: "^main$"
+  template:
+    metadata:
+      name: "field-tm-staging-pr-{{ .number }}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      sources:
+        - repoURL: https://github.com/hotosm/field-tm.git
+          targetRevision: "{{ .head_sha }}"
+          path: chart
+          helm:
+            releaseName: field-tm
+            valueFiles:
+              - $k8s-infra/apps/staging/field-tm/helm/values.yaml
+            parameters:
+              - name: image.tag
+                value: "sha-{{ .head_sha }}"
+
+        - repoURL: https://github.com/hotosm/k8s-infra.git
+          targetRevision: HEAD
+          ref: k8s-infra
+
+        - repoURL: https://github.com/hotosm/k8s-infra.git
+          targetRevision: HEAD
+          path: apps/staging/field-tm
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: field-staging
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
+        syncOptions:
+          - CreateNamespace=true
+        managedNamespaceMetadata:
+          labels:
+            environment: staging
+            app: field-tm

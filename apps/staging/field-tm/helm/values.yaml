@@ -1,0 +1,60 @@
+podLabels:
+  project: fieldtm
+  tool: fieldtm
+
+# TODO enable with ODK Central + QFieldCloud
+qfieldQgis:
+  enabled: false
+
+existingSecret:
+  name: "field-tm-staging-secrets"
+
+auth:
+  provider: custom
+  hankoApiUrl: "https://dev.login.hotosm.org"
+  loginUrl: "https://dev.login.hotosm.org/app"
+
+env:
+  DEBUG: "False"
+  LOG_LEVEL: "INFO"
+  PYODK_LOG_LEVEL: "CRITICAL"
+  RAW_DATA_API_URL: "https://api-prod.raw-data.hotosm.org/v1"
+  # TODO add ODK_CENTRAL_URL, QFIELDCLOUD_URL, QFIELDCLOUD_PROJECT_OWNER
+  # (and their creds to the secret)
+
+db:
+  enabled: true
+  primary:
+    resources:
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+      requests:
+        cpu: 100m
+        memory: 256Mi
+    persistence:
+      enabled: false
+
+backup:
+  enabled: false
+
+ingress:
+  enabled: true
+  className: nginx
+  host: stage.field.hotosm.org
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    external-dns.alpha.kubernetes.io/hostname: stage.field.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+  tls:
+    enabled: true
+
+resources:
+  limits:
+    cpu: 900m
+    memory: 1.5Gi
+  requests:
+    cpu: 100m
+    memory: 256Mi
