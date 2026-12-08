@@ -61,7 +61,7 @@ all require the persistent volumes to be present first:
 ```bash
 velero install \
   --provider aws \
-  --plugins velero/velero-plugin-for-aws:v1.13.0 \
+  --plugins velero/velero-plugin-for-aws:v1.14.5 \
   --bucket my-backup-bucket \
   --backup-location-config region=us-east-1 \
   --use-volume-snapshots=false \
