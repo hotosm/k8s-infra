@@ -9,7 +9,7 @@ spec:
     # Helm chart + values
     - repoURL: https://vmware-tanzu.github.io/helm-charts
       chart: velero
-      targetRevision: 11.1.1
+      targetRevision: 12.2.5
       helm:
         releaseName: velero
         valueFiles:
