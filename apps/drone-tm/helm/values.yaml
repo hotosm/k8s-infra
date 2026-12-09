@@ -61,6 +61,7 @@ frontend:
     VITE_API_URL: 'https://api.drone.hotosm.org'
     VITE_AUTH_PROVIDER: 'hanko'
     VITE_HANKO_URL: 'https://login.hotosm.org'
+    VITE_LOG_VIEWER_URL: 'https://log-viewer.drone.hotosm.org'
   cloudfront:
     roleArn: "arn:aws:iam::670261699094:role/dronetm-prod-frontend-cloudfront-deploy"
     region: us-east-1
@@ -117,6 +118,23 @@ qgis:
     limits:
       cpu: 1000m
       memory: 1.5Gi
+
+logViewer:
+  enabled: true
+  ingress:
+    enabled: true
+    className: "nginx"
+    annotations:
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      external-dns.alpha.kubernetes.io/hostname: log-viewer.drone.hotosm.org
+      external-dns.alpha.kubernetes.io/ttl: "300"
+      # Log files are uploaded through the ingress; nginx defaults to 1m.
+      nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    host: log-viewer.drone.hotosm.org
+    tls:
+      - hosts:
+          - log-viewer.drone.hotosm.org
+        secretName: drone-tm-log-viewer-tls
 
 dragonfly:
   commonLabels:
