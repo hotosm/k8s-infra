@@ -6,7 +6,7 @@ opencost:
       port: 9090
 
   dataRetention:
-    dailyResolutionDays: 30  # default: 15
+    dailyResolutionDays: 90  # default: 15
 
   exporter:
     defaultClusterId: "hotosm-production"
