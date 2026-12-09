@@ -16,8 +16,8 @@ prometheus:
     ruleSelectorNilUsesHelmValues: false
     probeSelectorNilUsesHelmValues: false
     scrapeConfigSelectorNilUsesHelmValues: false
-    retention: 30d
-    retentionSize: "45GB"   # stay under the PVC below
+    retention: 90d
+    retentionSize: "130GB"   # stay under the PVC below
     resources:
       requests: { cpu: 500m, memory: 2Gi }
       limits: { memory: 4Gi }
@@ -26,7 +26,8 @@ prometheus:
         spec:
           storageClassName: gp3
           accessModes: ["ReadWriteOnce"]
-          resources: { requests: { storage: 50Gi } }
+          # Changing this does not resize the live PVC, we need to patch it by hand
+          resources: { requests: { storage: 150Gi } }
 
 alertmanager:
   alertmanagerSpec:
