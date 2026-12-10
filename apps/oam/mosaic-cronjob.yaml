@@ -8,16 +8,16 @@ metadata:
   labels:
     app: oam-global-mosaic
 spec:
-  # Every 15 minutes. A run takes ~2 min, so overlaps are unlikely
-  schedule: "*/15 * * * *"
+  # Every 4 hours. A run takes ~2.5 min.
+  schedule: "0 */4 * * *"
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1
   # Prevent running multiple jobs concurrently
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
-      # Forbid means a hung run would block every later one, so cap it below
-      # the 15 min schedule. A normal run takes ~2.5 min.
+      # Forbid means a hung run would block every later one, so cap it.
+      # A normal run takes ~2.5 min.
       activeDeadlineSeconds: 840
       template:
         metadata:
