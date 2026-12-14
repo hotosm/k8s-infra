@@ -68,7 +68,7 @@ spec:
         # to the same version once staging is verified.
         - repoURL: https://devseed.com/eoapi-k8s
           chart: eoapi
-          targetRevision: 0.17.6
+          targetRevision: 0.18.2
           helm:
             releaseName: eoapi
             skipCrds: false

@@ -33,6 +33,9 @@ postgrescluster:
 
 pgstacBootstrap:
   enabled: true
+  image:
+    # 0.17.6's pin; 0.18's v0.10.2 would migrate pgstac ahead of prod.
+    tag: v0.9.12@sha256:672faad776b55afe15fadb27589c390c4fc93de5bc73e8889d2c29a600c5dba4
   # ArgoCD ignores the chart's helm.sh/hook, so use waves after pgstac's -9.
   configMaps:
     pgstacSettings: &bootstrapHook
@@ -99,6 +102,11 @@ stac:
       limits: { cpu: 500m, memory: 768Mi }
 
 raster:
+  # Scraped by apps/monitoring; stac stays off, the OAM image predates stac-fastapi-pgstac metrics.
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
   # No autoscaling on staging
   autoscaling:
     enabled: false

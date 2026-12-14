@@ -114,6 +114,15 @@ It's a ConfigMap labelled `grafana_dashboard`, so the sidecar imports it automat
   from the upstream `cloudnative-pg/grafana-dashboards` repo; clusters appear once
   the `PodMonitor` at the bottom of their manifest in `databases/` is synced.
 
+- **eoAPI / Raster** - titiler request rate, 4xx/5xx and p95 latency per
+  operation, by namespace. Vendored to `apps/monitoring/eoapi-dashboard.yaml` from
+  the eoapi-k8s chart, with its selector rewritten to `namespace`/`service`: the
+  chart's `ServiceMonitor` doesn't carry the `app_kubernetes_io_*` labels the
+  upstream JSON filters on. A release shows up once its values set
+  `raster.metrics.enabled` and `raster.metrics.serviceMonitor.enabled` (chart
+  0.18.1+ sums all uvicorn workers per scrape). Leave the chart's own
+  `observability.dashboards` off, or the two copies will show different numbers.
+
 For anything ad-hoc, use **Explore** and paste the queries below.
 
 ## Logs (Loki)
