@@ -7,7 +7,7 @@ existingSecret:
 # To update, set both tags to the new develop commit SHA.
 backend:
   image:
-    tag: "25500e18194cea19687b5bd5f591ddfd626e1355"
+    tag: "82ad8a66246ac28cc4af0db05bf8aa6f265014a0"
   replicaCount: 1
   resources:
     limits:
@@ -19,7 +19,7 @@ backend:
 
 frontend:
   image:
-    tag: "25500e18194cea19687b5bd5f591ddfd626e1355"
+    tag: "82ad8a66246ac28cc4af0db05bf8aa6f265014a0"
   replicaCount: 1
   resources:
     limits:
