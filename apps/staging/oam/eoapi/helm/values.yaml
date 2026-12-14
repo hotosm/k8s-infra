@@ -33,6 +33,10 @@ postgrescluster:
 
 pgstacBootstrap:
   enabled: true
+  image:
+    # FIXME drop this pin (chart default is v0.10.2) once the ingest jobs
+    # (stactools-hotosm) move to pypgstac 0.10, and migrate prod pgstac too.
+    tag: v0.9.12@sha256:672faad776b55afe15fadb27589c390c4fc93de5bc73e8889d2c29a600c5dba4
   # ArgoCD ignores the chart's helm.sh/hook, so use waves after pgstac's -9.
   configMaps:
     pgstacSettings: &bootstrapHook

@@ -34,7 +34,7 @@ pgstacBootstrap:
     # The chart default is v0.10.0, which is not a pgstac release: that image
     # is built from 79b8b0e5, the v0.9.10 release commit, and ships pypgstac
     # 0.9.10. Without pinning this, OAM imports are broken.
-    # FIXME remove this once eoapi-k8s helm chart is updated to latest.
+    # FIXME see the pgstac pin in apps/staging/oam/eoapi/helm/values.yaml.
     tag: v0.9.11
   # Chart defaults are helm.sh/hook, which ArgoCD ignores - use sync waves
   configMaps:
@@ -56,6 +56,7 @@ pgstacBootstrap:
         argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
   settings:
     loadSamples: false
+    # TODO copy queryables from staging once the chart is >=0.17.6
     queryables: []
 
 browser:
