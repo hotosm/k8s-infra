@@ -1,3 +1,8 @@
+# Queryables for the openaerialmap collection.
+# Possible additions later (hotosm/openaerialmap#199):
+# - gsd, license, platform (all collections, needs a separate entry)
+# - eo:cloud_cover, catalog_id (vantor / maxar)
+# - pre / post disaster tags? (proposed / discussed OAM schema entries)
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,6 +22,15 @@ data:
         "oam:uploader_id": {
           "title": "Uploader",
           "description": "Uploading account as `provider|id`.",
+          "type": "string"
+        },
+        "oam:external_id": {
+          "title": "External ID",
+          "description": "Source system ID, conventionally `<source>:<id>`.",
+          "type": "string"
+        },
+        "oam:platform_type": {
+          "title": "Platform type",
           "type": "string"
         }
       }

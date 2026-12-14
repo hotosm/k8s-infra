@@ -69,7 +69,7 @@ pgstacBootstrap:
           name: oam-queryables
           key: queryables.json
         collections: ["openaerialmap"]
-        indexFields: ["oam:owner_id", "oam:uploader_id"]
+        indexFields: ["oam:owner_id", "oam:uploader_id", "oam:external_id", "oam:platform_type"]
 
 # All the uploader flow needs: register items, preview the COG.
 apiServices:
