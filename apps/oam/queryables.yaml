@@ -1,0 +1,39 @@
+# Queryables for the openaerialmap collection. Same as
+# ../staging/oam/queryables.yaml - keep both in sync.
+# Possible additions later (hotosm/openaerialmap#199):
+# - gsd, license, platform (all collections, needs a separate entry)
+# - eo:cloud_cover, catalog_id (vantor / maxar)
+# - pre / post disaster tags? (proposed / discussed OAM schema entries)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oam-queryables
+  namespace: oam
+data:
+  queryables.json: |
+    {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": "object",
+      "title": "OpenAerialMap queryables",
+      "properties": {
+        "oam:owner_id": {
+          "title": "Owner",
+          "description": "Current owner as `provider|id`.",
+          "type": "string"
+        },
+        "oam:uploader_id": {
+          "title": "Uploader",
+          "description": "Uploading account as `provider|id`.",
+          "type": "string"
+        },
+        "oam:external_id": {
+          "title": "External ID",
+          "description": "Source system ID, conventionally `<source>:<id>`.",
+          "type": "string"
+        },
+        "oam:platform_type": {
+          "title": "Platform type",
+          "type": "string"
+        }
+      }
+    }

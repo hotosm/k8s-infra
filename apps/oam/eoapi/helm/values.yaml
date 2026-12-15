@@ -31,11 +31,9 @@ postgrescluster:
 pgstacBootstrap:
   enabled: true
   image:
-    # The chart default is v0.10.0, which is not a pgstac release: that image
-    # is built from 79b8b0e5, the v0.9.10 release commit, and ships pypgstac
-    # 0.9.10. Without pinning this, OAM imports are broken.
-    # FIXME see the pgstac pin in apps/staging/oam/eoapi/helm/values.yaml.
-    tag: v0.9.11
+    # FIXME drop this pin (chart default is v0.10.2) once the ingest jobs
+    # (stactools-hotosm) move to pypgstac 0.10, and migrate prod pgstac too.
+    tag: v0.9.12@sha256:672faad776b55afe15fadb27589c390c4fc93de5bc73e8889d2c29a600c5dba4
   # Chart defaults are helm.sh/hook, which ArgoCD ignores - use sync waves
   configMaps:
     pgstacSettings: &bootstrapHook
@@ -54,10 +52,22 @@ pgstacBootstrap:
         argocd.argoproj.io/hook: Sync
         argocd.argoproj.io/sync-wave: "-5"
         argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    # Runs at the end of the sync, so the oam-queryables ConfigMap
+    # (../../queryables.yaml) already exists.
+    pgstacLoadQueryables:
+      annotations:
+        argocd.argoproj.io/hook: PostSync
+        argocd.argoproj.io/sync-wave: "1"
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
   settings:
     loadSamples: false
-    # TODO copy queryables from staging once the chart is >=0.17.6
-    queryables: []
+    queryables:
+      - name: oam-queryables.json
+        configMapRef:
+          name: oam-queryables
+          key: queryables.json
+        collections: ["openaerialmap"]
+        indexFields: ["oam:owner_id", "oam:uploader_id", "oam:external_id", "oam:platform_type"]
 
 browser:
   ingress:
