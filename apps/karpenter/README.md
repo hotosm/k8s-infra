@@ -14,6 +14,9 @@ Node Class (`ec2nodeclass.yaml`):
   `karpenter_node_instance_profile_name`.
 - It discovers subnets and security groups via the
   `karpenter.sh/discovery: hotosm-production-cluster` tag.
+- Every node class also selects on `kubernetes.io/role/internal-elb: "1"`,
+  so nodes only go in private subnets. Public subnets are for load balancers.
+  Keep this selector on any new node class.
 
 To change the instance type / capacity / resources,
 update the `-nodepool.yaml` manifest here.
