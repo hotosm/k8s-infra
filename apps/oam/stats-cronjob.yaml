@@ -1,0 +1,77 @@
+# Catalog stats for the landing and statistics pages:
+#   https://s3.amazonaws.com/oin-hotosm-prod/stats.json
+#   https://s3.amazonaws.com/oin-hotosm-prod/stats/index.json
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: oam-catalog-stats
+  namespace: oam
+  labels:
+    app: oam-catalog-stats
+spec:
+  schedule: "30 0 * * *"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: oam-catalog-stats
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: oam-catalog-stats
+              image: ghcr.io/hotosm/openaerialmap/global-mosaic:main
+              imagePullPolicy: Always
+              resources:
+                requests:
+                  cpu: "500m"
+                  memory: "1Gi"
+                limits:
+                  cpu: "1000m"
+                  memory: "2Gi"
+              env:
+                - name: STAGES
+                  value: stats
+                - name: S3_BUCKET
+                  value: oin-hotosm-prod
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      key: username
+                      name: oam-eoapi-pgstac-prod-db-creds
+                - name: PGPORT
+                  valueFrom:
+                    secretKeyRef:
+                      key: port
+                      name: oam-eoapi-pgstac-prod-db-creds
+                - name: PGHOST
+                  valueFrom:
+                    secretKeyRef:
+                      key: host
+                      name: oam-eoapi-pgstac-prod-db-creds
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: password
+                      name: oam-eoapi-pgstac-prod-db-creds
+                - name: PGDATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      key: database
+                      name: oam-eoapi-pgstac-prod-db-creds
+                - name: S3_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      key: S3_ACCESS_KEY
+                      name: oam-s3-creds
+                - name: S3_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      key: S3_SECRET_KEY
+                      name: oam-s3-creds

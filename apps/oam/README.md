@@ -10,6 +10,7 @@ namespace.
 | stac-map | `/map` on the same host | `stac-map-deployment.yaml` |
 | tilepack-api | tilepack downloads | `tilepack-api/helm/values.yaml` |
 | global-tms | global PMTiles layer | chart defaults + `mosaic-cronjob.yaml` |
+| catalog stats | `stats.json`, `stats/` | `stats-cronjob.yaml` |
 | uploader-api | upload.imagery.hotosm.org | `uploader-api/helm/values.yaml`, see `uploader-api/README.md` |
 | ingest CronJobs | populate pgstac | `sync-oam.yaml`, `sync-maxar.yaml`, `sync-planet.yaml`, `sync-vantor.yaml` |
 | ingest Jobs | one-off catalogue loads | `jobs/` |

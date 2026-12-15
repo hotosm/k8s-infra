@@ -5,9 +5,9 @@
 #   https://s3.stage.imagery.hotosm.org/oam-staging/stats.json
 #   https://s3.stage.imagery.hotosm.org/oam-staging/stats/index.json
 #
-# Same job as prod's ../../../oam/mosaic-cronjob.yaml. The image tag below is a
-# placeholder: the appset pins it to sha-<head_sha> through kustomize. See
-# ../../oam.yaml.
+# Prod's ../../../oam/mosaic-cronjob.yaml and stats-cronjob.yaml in one job. The
+# image tag below is a placeholder: the appset pins it to sha-<head_sha> through
+# kustomize. See ../../oam.yaml.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
