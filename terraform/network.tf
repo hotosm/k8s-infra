@@ -1,4 +1,3 @@
-# TODO cost: add an S3 gateway endpoint so same-region S3 reads (e.g. TiTiler COGs) skip NAT processing charges
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 5.0"
@@ -28,5 +27,17 @@ module "vpc" {
     "karpenter.sh/discovery"                                = "${local.cluster_prefix}-cluster"
     "kubernetes.io/role/elb"                                = "1"
     "kubernetes.io/cluster/${local.cluster_prefix}-cluster" = "owned"
+  }
+}
+
+# Send S3 traffic through this endpoint instead of the NAT
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = module.vpc.vpc_id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = module.vpc.private_route_table_ids
+
+  tags = {
+    Name = "k8s-infra-${var.environment}-s3"
   }
 }
