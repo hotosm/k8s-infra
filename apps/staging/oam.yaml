@@ -64,8 +64,7 @@ spec:
           directory:
             include: workflow-template.yaml
 
-        # Ahead of prod (apps/oam.yaml, 0.15.0) to trial the upgrade; bring prod
-        # to the same version once staging is verified.
+        # Same version as prod (apps/oam.yaml). Trial chart upgrades here first.
         - repoURL: https://devseed.com/eoapi-k8s
           chart: eoapi
           targetRevision: 0.18.2
