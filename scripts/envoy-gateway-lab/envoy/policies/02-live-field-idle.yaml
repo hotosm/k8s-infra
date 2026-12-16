@@ -1,0 +1,23 @@
+# 02 live.field: allow a stream to be idle for 3600 s (nginx: proxy-read-timeout 3600 on the qfield websocket).
+# Fixes R5-ws-idle-330s once 01-timeouts-gateway.yaml sets a 300 s idle limit for every route.
+#
+# Route-level BackendTrafficPolicy on the HTTPRoute live-field. mergeType StrategicMerge keeps the
+# Gateway-wide settings of 01 (requestTimeout) and only changes the field set here. Without mergeType the
+# route policy would replace the Gateway one completely.
+# The route's own timeouts.request: 0s (routes/httproute-live.field.hotosm.org.yaml) is kept as well.
+#
+# CRD: BackendTrafficPolicy spec.timeout.http.streamIdleTimeout and spec.mergeType. Scope: one HTTPRoute.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: live-field-idle
+  namespace: field
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: live-field
+  timeout:
+    http:
+      streamIdleTimeout: 3600s

@@ -1,0 +1,298 @@
+---
+# Source: login/templates/ingress.yaml
+# Backend ingress - /api and /me routes
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: login-prod-backend
+  labels:
+    helm.sh/chart: login-0.8.1
+    app.kubernetes.io/name: login
+    app.kubernetes.io/instance: login-prod
+    app.kubernetes.io/version: "0.8.1"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: backend
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    # CORS handled by backend (credentials require specific origins, not *)
+    nginx.ingress.kubernetes.io/enable-access-log: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/priority: "20"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - login.hotosm.org
+    secretName: login-prod-backend-tls
+  rules:
+  - host: login.hotosm.org
+    http:
+      paths:
+      - path: /me
+        pathType: Exact
+        backend:
+          service:
+            name: login-prod-backend
+            port:
+              number: 8000
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: login-prod-backend
+            port:
+              number: 8000
+---
+# Source: login/templates/ingress.yaml
+# Frontend ingress - /app routes (SPA with rewrite)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: login-prod-frontend-app
+  labels:
+    helm.sh/chart: login-0.8.1
+    app.kubernetes.io/name: login
+    app.kubernetes.io/instance: login-prod
+    app.kubernetes.io/version: "0.8.1"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: frontend
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    # CORS handled by backend
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - login.hotosm.org
+    secretName: login-prod-frontend-app-tls
+  rules:
+  - host: login.hotosm.org
+    http:
+      paths:
+      - path: /app(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: login-prod-frontend
+            port:
+              number: 80
+---
+# Source: login/templates/ingress.yaml
+# Frontend ingress - /assets routes (static files)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: login-prod-frontend-assets
+  labels:
+    helm.sh/chart: login-0.8.1
+    app.kubernetes.io/name: login
+    app.kubernetes.io/instance: login-prod
+    app.kubernetes.io/version: "0.8.1"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: frontend
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    # CORS handled by backend
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - login.hotosm.org
+    secretName: login-prod-frontend-assets-tls
+  rules:
+  - host: login.hotosm.org
+    http:
+      paths:
+      - path: /assets
+        pathType: Prefix
+        backend:
+          service:
+            name: login-prod-frontend
+            port:
+              number: 80
+---
+# Source: login/templates/ingress.yaml
+# Root redirect - / to /app using app-root annotation
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: login-prod-frontend-root
+  labels:
+    helm.sh/chart: login-0.8.1
+    app.kubernetes.io/name: login
+    app.kubernetes.io/instance: login-prod
+    app.kubernetes.io/version: "0.8.1"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: frontend
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/app-root: /app
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - login.hotosm.org
+    secretName: login-prod-frontend-root-tls
+  rules:
+  - host: login.hotosm.org
+    http:
+      paths:
+      - path: /
+        pathType: Exact
+        backend:
+          service:
+            name: login-prod-frontend
+            port:
+              number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  namespace: login
+  name: hanko
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    # CORS handled by Hanko (credentials require specific origins, not *)
+    nginx.ingress.kubernetes.io/enable-access-log: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    external-dns.alpha.kubernetes.io/hostname: login.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - login.hotosm.org
+      secretName: hanko-tls
+  rules:
+    - host: login.hotosm.org
+      http:
+        paths:
+          # Hanko API endpoints (specific paths, matching docker-compose config)
+          - path: /.well-known
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /registration
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /logout
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /login
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /sessions
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /users
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /passcode
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /webauthn
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /token
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /thirdparty
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /profile
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /emails
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /password
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http
+          - path: /flow
+            pathType: Prefix
+            backend:
+              service:
+                name: hanko-public
+                port:
+                  name: http

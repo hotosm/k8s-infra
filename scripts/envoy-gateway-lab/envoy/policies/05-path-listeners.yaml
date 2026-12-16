@@ -1,0 +1,85 @@
+# 05 Paths, on the listeners that need it. Fixes R14 (R14-s3-get, R14-s3-put, R14-s3-double-slash,
+# R14-s3-preflight, R14-predict-get) and R3-browser-encoded.
+#
+# nginx passes the request URI to a backend unchanged when the Ingress has no rewrite. Envoy Gateway's
+# default turns %2F and %5C into "/" and answers 307 to the decoded path, and merges "//" into "/".
+#   escapedSlashesAction KeepUnchanged: %2F stays %2F and nothing is redirected.
+#   disableMergeSlashes true: "//" stays "//" (S3 host only, because an object key or a signed URL
+#   can contain it).
+# Only listeners whose hosts have no rewrite get this (s3, predict wildcard, api.imagery's /browser).
+# The others (stac.ai, login, staging login, ...) keep the default: nginx decodes %2F and merges "//" there
+# because those Ingresses rewrite the path, and R1-fair-encoded-slash / R1-fair-double-slash expect it.
+#
+# A ClientTrafficPolicy on a listener REPLACES the Gateway-wide one for that listener (nothing is
+# inherited), so the header settings of 04-client-headers-gateway.yaml are repeated here. Keep them equal:
+# all three earlyRequestHeaders blocks in this file and the one in 04 are identical (remove X-Forwarded-For
+# and Forwarded; set X-Forwarded-Host, X-Forwarded-Port, X-Forwarded-Scheme and X-Scheme to https, X-Real-IP).
+#
+# CRD: ClientTrafficPolicy spec.path.escapedSlashesAction and spec.path.disableMergeSlashes.
+# Scope: one listener each (targetRefs with sectionName).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: s3-path
+  namespace: gateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: hot-gateway
+    sectionName: https-s3-stage-imagery
+  path:
+    escapedSlashesAction: KeepUnchanged
+    disableMergeSlashes: true
+  headers:
+    earlyRequestHeaders:
+      remove:
+      - X-Forwarded-For
+      - Forwarded
+      set:
+      - name: X-Forwarded-Host
+        value: '%REQ(:AUTHORITY)%'
+      - name: X-Forwarded-Port
+        value: '443'
+      - name: X-Forwarded-Scheme
+        value: 'https'
+      - name: X-Scheme
+        value: 'https'
+      - name: X-Real-IP
+        value: '%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%'
+    withUnderscoresAction: DropHeader
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: keep-escaped-slashes
+  namespace: gateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: hot-gateway
+    sectionName: https-predict-wildcard
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: hot-gateway
+    sectionName: https-api-imagery
+  path:
+    escapedSlashesAction: KeepUnchanged
+  headers:
+    earlyRequestHeaders:
+      remove:
+      - X-Forwarded-For
+      - Forwarded
+      set:
+      - name: X-Forwarded-Host
+        value: '%REQ(:AUTHORITY)%'
+      - name: X-Forwarded-Port
+        value: '443'
+      - name: X-Forwarded-Scheme
+        value: 'https'
+      - name: X-Scheme
+        value: 'https'
+      - name: X-Real-IP
+        value: '%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%'
+    withUnderscoresAction: DropHeader

@@ -1,0 +1,180 @@
+# CORS: each CORS path has two rules with the same path match, rewrite and backend.
+# The OPTIONS rule (preflight) has the CORS filter, without allowCredentials, and sets no Access-Control or Vary header.
+# The rule for every other method sets Access-Control-Allow-Origin: * and removes Access-Control-Allow-Credentials, and
+# adds no Vary: GETs answer "*" like nginx, so nothing varies by origin. The OPTIONS rule is listed first and is more
+# specific (method match), so it wins for preflights. Why: the CORS filter sends nothing without an Origin header
+# (CloudFront caches such answers for tiles), and nginx's '*' with credentials is refused by browsers. The OPTIONS rule also removes the
+# backend's own Access-Control-Allow-Credentials; checked with checks/cors-options.sh.
+# stac.ai.hotosm.org (namespace fair-prod): fair-prod-eoapi: /browser passes through, /stac is stripped; both have enable-cors.
+# Replaces the nginx Ingress annotations.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: gateway-tls-stac-ai
+  namespace: fair-prod
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    namespace: gateway-system
+  to:
+  - group: ''
+    kind: Secret
+    name: fair-prod-eoapi-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: stac-ai
+  namespace: fair-prod
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: stac.ai.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: '300'
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: https-stac-ai
+  hostnames:
+  - stac.ai.hotosm.org
+  rules:
+  - matches:
+    - method: OPTIONS
+      path:
+        type: PathPrefix
+        value: /browser
+    filters:
+    - type: CORS
+      cors:
+        allowOrigins:
+        - '*'
+        allowMethods:
+        - GET
+        - PUT
+        - POST
+        - DELETE
+        - PATCH
+        - OPTIONS
+        allowHeaders:
+        - DNT
+        - Keep-Alive
+        - User-Agent
+        - X-Requested-With
+        - If-Modified-Since
+        - Cache-Control
+        - Content-Type
+        - Range
+        - Authorization
+        maxAge: 1728000
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: fair-eoapi-browser
+      port: 8080
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /browser
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        - name: Access-Control-Allow-Origin
+          value: '*'
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: fair-eoapi-browser
+      port: 8080
+  - matches:
+    - method: OPTIONS
+      path:
+        type: PathPrefix
+        value: /stac
+    filters:
+    - type: CORS
+      cors:
+        allowOrigins:
+        - '*'
+        allowMethods:
+        - GET
+        - PUT
+        - POST
+        - DELETE
+        - PATCH
+        - OPTIONS
+        allowHeaders:
+        - DNT
+        - Keep-Alive
+        - User-Agent
+        - X-Requested-With
+        - If-Modified-Since
+        - Cache-Control
+        - Content-Type
+        - Range
+        - Authorization
+        maxAge: 1728000
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: fair-eoapi-stac
+      port: 8080
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /stac
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        - name: Access-Control-Allow-Origin
+          value: '*'
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: fair-eoapi-stac
+      port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: stac-ai-https-redirect
+  namespace: fair-prod
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: http
+  hostnames:
+  - stac.ai.hotosm.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        port: 443
+        statusCode: 308

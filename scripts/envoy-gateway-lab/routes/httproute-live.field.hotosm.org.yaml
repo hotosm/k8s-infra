@@ -1,0 +1,69 @@
+# live.field.hotosm.org (namespace field): qfield websocket. proxy-read/send-timeout 3600 -> request/backendRequest timeout disabled (0s).
+# Replaces the nginx Ingress annotations.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: gateway-tls-live-field
+  namespace: field
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    namespace: gateway-system
+  to:
+  - group: ''
+    kind: Secret
+    name: qfield-ws-livefield-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: live-field
+  namespace: field
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: live.field.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: '300'
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: https-live-field
+  hostnames:
+  - live.field.hotosm.org
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+      backendRequest: 0s
+    backendRefs:
+    - name: qfield-ws-livefield-ws-chart
+      port: 8001
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: live-field-https-redirect
+  namespace: field
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: http
+  hostnames:
+  - live.field.hotosm.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        port: 443
+        statusCode: 308

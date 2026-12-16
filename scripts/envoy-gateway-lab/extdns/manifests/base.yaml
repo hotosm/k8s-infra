@@ -1,0 +1,59 @@
+# external-dns test: namespaces, fake Route53 (moto), fake credentials, and the egress lock on external-dns.
+apiVersion: v1
+kind: Namespace
+metadata: {name: extdns-lab, labels: {extdns-lab: "1"}}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: extdns-lab-b, labels: {extdns-lab: "1"}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: moto, namespace: extdns-lab}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: moto}}
+  template:
+    metadata: {labels: {app: moto}}
+    spec:
+      enableServiceLinks: false   # else the Service name 'moto' injects MOTO_PORT=tcp://..., which moto reads and chokes on
+      containers:
+        - name: moto
+          image: "@MOTO_IMAGE@"
+          args: ["-H", "0.0.0.0", "-p", "5000"]
+          ports: [{containerPort: 5000}]
+          resources: {requests: {memory: 128Mi}, limits: {memory: 384Mi}}
+          readinessProbe: {tcpSocket: {port: 5000}}
+---
+# A fixed ClusterIP, so external-dns needs no DNS at all (DNS is blocked for it, see the NetworkPolicy).
+apiVersion: v1
+kind: Service
+metadata: {name: moto, namespace: extdns-lab}
+spec:
+  clusterIP: 10.43.250.50
+  selector: {app: moto}
+  ports: [{port: 5000, targetPort: 5000}]
+---
+# Same name and key as HOT's secret, but fake values.
+apiVersion: v1
+kind: Secret
+metadata: {name: external-dns-aws-creds, namespace: extdns-lab}
+stringData:
+  credentials: |
+    [default]
+    aws_access_key_id = test
+    aws_secret_access_key = test
+---
+# external-dns may talk to moto and to the Kubernetes API, and to nothing else. No DNS either, so it
+# cannot even resolve amazonaws.com. The probe pod in proof.sh carries the same labels.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: external-dns-egress-lock, namespace: extdns-lab}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: external-dns}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: moto}}}]
+      ports: [{protocol: TCP, port: 5000}]
+    - to: [{ipBlock: {cidr: "@NODE_IP@/32"}}]
+      ports: [{protocol: TCP, port: 16443}]

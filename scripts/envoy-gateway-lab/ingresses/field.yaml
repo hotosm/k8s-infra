@@ -1,0 +1,35 @@
+---
+# Source: ws-chart/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qfield-ws-livefield-ws-chart
+  labels:
+    helm.sh/chart: ws-chart-0.1.0
+    app.kubernetes.io/name: ws-chart
+    app.kubernetes.io/instance: qfield-ws-livefield
+    app.kubernetes.io/version: "main"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: live.field.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "live.field.hotosm.org"
+      secretName: qfield-ws-livefield-tls
+  rules:
+    - host: "live.field.hotosm.org"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: qfield-ws-livefield-ws-chart
+                port:
+                  number: 8001
