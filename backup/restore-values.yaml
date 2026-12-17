@@ -1,0 +1,14 @@
+# Velero values for a new cluster we restore into, used with
+# apps/velero/helm/values.yaml: read-only bucket and no schedule.
+configuration:
+  backupStorageLocation:
+    - provider: aws
+      bucket: hotosm-k8s-volume-backup
+      default: true
+      accessMode: ReadOnly
+      credential:
+        name: velero-s3-creds
+        key: cloud
+      config:
+        region: us-east-1
+schedules: null

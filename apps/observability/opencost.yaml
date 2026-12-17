@@ -13,7 +13,7 @@ spec:
       helm:
         releaseName: opencost
         valueFiles:
-          - $k8s-infra/apps/opencost/helm/values.yaml
+          - $k8s-infra/apps/observability/opencost/helm/values.yaml
 
     # Git repo containing values.yaml
     - repoURL: https://github.com/hotosm/k8s-infra.git
@@ -23,7 +23,7 @@ spec:
     # Extra resources
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
-      path: apps/opencost
+      path: apps/observability/opencost
 
   destination:
     server: https://kubernetes.default.svc

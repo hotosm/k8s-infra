@@ -3,83 +3,81 @@
 - Most of our application state is backed up by ArgoCD / GitOps.
 - All except:
   - The SealedSecrets master key.
-  - Persistent volumes / storage.
+  - Persistent volumes / storage, backed up daily by Velero.
+  - CloudNativePG databases, backed up to S3 by barman-cloud.
 
 ## 1. Sealed Secret Master Key
 
-- Restore the backed up master key secret:
+- Install the sealed-secrets controller, then restore the backed up
+  master key secret:
 
 ```bash
 kubectl apply -f main.yaml
 ```
 
-## 2. ArgoCD (Apps)
+## 2. Velero (Storage)
+
+- Velero backs up all namespaces daily (except `kube-system`, `velero`
+  and `postgres`) and keeps them 30 days. See `apps/velero/helm/values.yaml`.
+- Volume data is copied through the pods, so backups need the whole
+  namespace, not just the PVs/PVCs.
+- To test this, restore on a local TalosOS cluster.
+
+> [!IMPORTANT]
+> Switch to the new cluster now. It needs a StorageClass named `gp3`
+> before the restore, as our PVCs use it.
+
+We install Velero before ArgoCD, so Velero restores the pods with their
+volumes first, and ArgoCD then picks them up without touching the data.
+`restore-values.yaml` makes the backup bucket read-only and turns off the
+schedule, so the new cluster can't change or add to the prod backups:
+
+```bash
+kubectl create namespace velero
+kubectl apply -f apps/velero/sealed-secret.yaml
+
+helm upgrade --install velero velero \
+  --repo https://vmware-tanzu.github.io/helm-charts --version 12.2.5 \
+  -n velero \
+  -f apps/velero/helm/values.yaml \
+  -f backup/restore-values.yaml
+```
+
+Check backups:
+
+```bash
+velero get backups
+```
+
+Restore the namespaces that have volumes
+(see `velero backup describe <backup-name> --details`):
+
+```bash
+velero restore create --from-backup <backup-name> \
+  --include-namespaces <namespace>,<namespace> \
+  --exclude-resources secrets \
+  --wait
+
+# Then check if success
+kubectl get pods --all-namespaces
+kubectl get pvc,pv --all-namespaces
+```
+
+## 3. ArgoCD (Apps)
 
 To restore the ArgoCD setup:
 
 - Go to `kubernetes/argocd-bootstrap` and follow the instructions
   to install ArgoCD and the root app.
+- Restore the databases from S3 as in
+  [docs/tutorial/postgres.md](../docs/tutorial/postgres.md),
+  with the archiver `serverName` bumped.
 - To force sync all the apps, run:
 
 ```bash
 argocd app sync --all
 ```
 
-## 3. Velero (Storage)
-
-- Velero can backup cluster state for migration, but we only use
-  it to backup storage volumes.
-- To test this, backup and run on local TalosOS cluster.
-
-### Pre-requisite
-
-- Under `apps/velero.yaml` in this repo, we install the server-side
-  Velero components via GitOps.
-- The Velero CLI is needed to run the following commands.
-
-Create a backup:
-
-```bash
-velero backup create pv-only \
-  --include-resources persistentvolumes,persistentvolumeclaims \
-  --include-namespaces '*' \
-  --wait
-```
-
-Check the backup:
-
-```bash
-velero backup describe pv-only --details
-```
-
-> [!IMPORTANT]
-> Switch to the local TalosOS cluster now.
-
-We install Velero without ArgoCD, as our app installs
-all require the persistent volumes to be present first:
-
-```bash
-velero install \
-  --provider aws \
-  --plugins velero/velero-plugin-for-aws:v1.14.5 \
-  --bucket my-backup-bucket \
-  --backup-location-config region=us-east-1 \
-  --use-volume-snapshots=false \
-  --secret-file ./credentials-velero
-```
-
-Check backup:
-
-```bash
-velero get backups
-```
-
-Restore from backup:
-
-```bash
-velero restore create --from-backup pv-only --wait
-
-# Then check if success
-kubectl get pods --all-namespaces
-kubectl get pvc,pv --all-namespaces
-```
+> [!WARNING]
+> In a test restore, keep the `velero` app from syncing (it has auto-sync),
+> or the test cluster starts backing up into the prod bucket.
