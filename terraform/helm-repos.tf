@@ -118,6 +118,13 @@ resource "helm_release" "ingress" {
     type  = "string"
   }
 
+  # ELB closes idle connections after 60s by default; fAIr try-now can take longer
+  set {
+    name  = "controller.service.annotations.service\\.beta\\.kubernetes\\.io/aws-load-balancer-connection-idle-timeout"
+    value = "120"
+    type  = "string"
+  }
+
   set {
     name  = "controller.topologySpreadConstraints[0].maxSkew"
     value = 1
