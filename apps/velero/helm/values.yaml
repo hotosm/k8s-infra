@@ -42,3 +42,63 @@ initContainers:
 
 metrics:
   enabled: false
+
+# Volumes the daily backup skips
+configMaps:
+  volume-policy:
+    data:
+      policy.yaml: |
+        version: v1
+        volumePolicies:
+          # CNPG, backed up by barman-cloud
+          - conditions:
+              pvcLabels:
+                cnpg.io/pvcRole: PG_DATA
+            action:
+              type: skip
+          - conditions:
+              pvcLabels:
+                cnpg.io/pvcRole: PG_WAL
+            action:
+              type: skip
+          - conditions:
+              pvcLabels:
+                cnpg.io/pvcRole: PG_TABLESPACE
+            action:
+              type: skip
+          # Metrics history, too big for a daily copy
+          - conditions:
+              pvcLabels:
+                app.kubernetes.io/name: prometheus
+            action:
+              type: skip
+          # Scratch space
+          - conditions:
+              storageClass:
+                - gp3-ephemeral
+            action:
+              type: skip
+          - conditions:
+              volumeTypes:
+                - emptyDir
+            action:
+              type: skip
+
+schedules:
+  daily:
+    # low traffic and before the CNPG base backup runs
+    schedule: "0 22 * * *"
+    template:
+      ttl: 720h0m0s # 30 days
+      # Whole namespaces, fs-backup needs the pods to copy volume data
+      includedNamespaces:
+        - "*"
+      excludedNamespaces:
+        - kube-system
+        - velero
+        - postgres # CNPG
+      snapshotVolumes: false
+      defaultVolumesToFsBackup: true
+      resourcePolicy:
+        kind: configmap
+        name: velero-volume-policy
