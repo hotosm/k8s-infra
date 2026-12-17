@@ -23,6 +23,7 @@ env:
   POSTGRES_HOST: "dronetm-db-prod-rw.postgres.svc.cluster.local"
   POSTGRES_DB: "drone_tm_prod"
   POSTGRES_USER: "drone_tm_prod_rw"
+  S3_ENDPOINT: "https://s3.us-east-1.amazonaws.com"
   S3_ENDPOINT_DOWNLOAD: "https://d2ymfcf63vwwpt.cloudfront.net"
   S3_ENDPOINT_UPLOAD: "https://s3-accelerate.amazonaws.com"
   S3_BUCKET_NAME: "dronetm-prod"
