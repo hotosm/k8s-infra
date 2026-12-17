@@ -1,0 +1,36 @@
+# CRDs for Envoy Gateway: the Gateway API CRDs and the Envoy Gateway CRDs.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gateway-crds
+  namespace: argocd
+  # No resources-finalizer: removing this file from Git leaves the CRDs.
+spec:
+  project: default
+  sources:
+    - repoURL: oci://docker.io/envoyproxy/gateway-crds-helm
+      chart: gateway-crds-helm
+      targetRevision: v1.10.1
+      helm:
+        releaseName: envoy-gateway-crds
+        valuesObject:
+          crds:
+            gatewayAPI:
+              enabled: true
+              # standard = only the stable Gateway API resources
+              channel: standard
+            envoyGateway:
+              enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: envoy-gateway-system
+  syncPolicy:
+    automated:
+      selfHeal: true
+      # Never prune CRDs: pruning one deletes all its objects.
+      prune: false
+    syncOptions:
+      - CreateNamespace=true
+      # The CRDs are large; server-side apply avoids the client-side
+      # last-applied-configuration annotation size limit (as for KEDA)
+      - ServerSideApply=true
