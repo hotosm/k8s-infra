@@ -18,6 +18,36 @@ spec:
         valueFiles:
           - $k8s-infra/apps/field-tm/helm/values.yaml
 
+    # QField live websocket
+    - repoURL: oci://ghcr.io/spwoodcock/ws/ws-chart
+      chart: ws-chart
+      targetRevision: 0.1.0
+      helm:
+        releaseName: qfield-ws-livefield
+        values: |
+          image:
+            repository: ghcr.io/spwoodcock/ws
+            pullPolicy: Always
+          ingress:
+            enabled: true
+            className: "nginx"
+            annotations:
+              # For long-running ws connections
+              nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+              nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+              cert-manager.io/cluster-issuer: "letsencrypt-prod"
+              external-dns.alpha.kubernetes.io/hostname: live.field.hotosm.org
+              external-dns.alpha.kubernetes.io/ttl: "300"
+            hosts:
+              - host: live.field.hotosm.org
+                paths:
+                  - path: /
+                    pathType: Prefix
+            tls:
+              - secretName: qfield-ws-livefield-tls
+                hosts:
+                  - live.field.hotosm.org
+
     # Git repo containing values.yaml
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
