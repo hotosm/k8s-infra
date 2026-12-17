@@ -15,14 +15,14 @@ spec:
       helm:
         releaseName: loki
         valueFiles:
-          - $k8s-infra/apps/logging/loki/values.yaml
+          - $k8s-infra/apps/observability/logging/loki/values.yaml
     - repoURL: https://grafana.github.io/helm-charts
       chart: alloy
       targetRevision: 1.14.3
       helm:
         releaseName: alloy
         valueFiles:
-          - $k8s-infra/apps/logging/alloy/values.yaml
+          - $k8s-infra/apps/observability/logging/alloy/values.yaml
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
       ref: k8s-infra
