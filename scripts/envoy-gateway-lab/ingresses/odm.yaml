@@ -1,0 +1,34 @@
+---
+# Source: scaleodm/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: scaleodm
+  labels:
+    helm.sh/chart: scaleodm-1.5.0
+    app.kubernetes.io/name: scaleodm
+    app.kubernetes.io/instance: scaleodm
+    app.kubernetes.io/version: "1.5.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: processing.drone.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    nginx.ingress.kubernetes.io/app-root: /ui
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "processing.drone.hotosm.org"
+      secretName: scaleodm-tls
+  rules:
+    - host: "processing.drone.hotosm.org"
+      http:
+        paths:
+          - path: /ui
+            pathType: Prefix
+            backend:
+              service:
+                name: scaleodm
+                port:
+                  number: 31100

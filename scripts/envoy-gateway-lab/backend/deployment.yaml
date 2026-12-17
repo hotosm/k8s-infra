@@ -1,0 +1,27 @@
+# Applied by deploy.sh to every namespace that has an Ingress. PYTHON_IMAGE and CHECKSUM are filled in there.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hot222-backend
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: hot222-backend}}
+  template:
+    metadata:
+      labels: {app: hot222-backend}
+      annotations: {hot222/files: "CHECKSUM"} # restarts the pod when server.py or services.txt changes
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      securityContext: {runAsNonRoot: true, runAsUser: 65534}
+      containers:
+        - name: backend
+          image: PYTHON_IMAGE
+          command: [python3, /lab/server.py, /lab/services.txt]
+          readinessProbe: {tcpSocket: {port: 9001}, periodSeconds: 2}
+          resources: {requests: {cpu: 10m, memory: 24Mi}, limits: {memory: 96Mi}}
+          volumeMounts: [{name: lab, mountPath: /lab}]
+      volumes:
+        - name: lab
+          configMap: {name: hot222-backend}

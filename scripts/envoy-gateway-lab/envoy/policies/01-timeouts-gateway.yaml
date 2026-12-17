@@ -1,0 +1,34 @@
+# 01 Gateway-wide timeouts. Fixes R12 (and R5 for routes without their own timeout).
+#
+# Without this, Envoy's route timeout is 15 s from the end of the request to the end of the response
+# (RouteAction.timeout default), so a slow tile, a 20 s response or a 75 s trickling download is cut.
+# nginx's 60 s is per read, not total. requestTimeout 0s turns the total limit off, as nginx's per-read
+# limit effectively does for a response that keeps arriving.
+#
+# streamIdleTimeout 300s: with requestTimeout 0s on its own, Envoy Gateway also writes idle_timeout 0s on
+# every route (internal/xds/translator/route.go, idleTimeout()), which turns the idle limit off. Setting it
+# here keeps a limit: a stream with no data in either direction for 300 s is closed (the Envoy default is
+# also 5 minutes, but only on routes where nothing else sets it). Routes that need longer set their own
+# (02-live-field-idle.yaml).
+#
+# Compression is NOT here any more. A Gateway-wide compressor makes Envoy Gateway remove
+# the request's Accept-Encoding on every route, so apps that compress themselves (OAM's STAC API, titiler) are never asked
+# to, and Envoy does not compress GeoJSON or vector tiles; it also removed `Accept-Encoding: identity` on the S3 route.
+# Compression is opt-in per route: see 03-compression-processing-drone.yaml.
+#
+# CRD: gateway.envoyproxy.io/v1alpha1 BackendTrafficPolicy, fields spec.timeout.http.requestTimeout,
+# and spec.timeout.http.streamIdleTimeout (api/v1alpha1/timeout_types.go, v1.10.1). Scope: the whole Gateway.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: gateway-timeouts
+  namespace: gateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: hot-gateway
+  timeout:
+    http:
+      requestTimeout: 0s
+      streamIdleTimeout: 300s

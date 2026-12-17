@@ -1,0 +1,4 @@
+# Step 3: the route source on, picking Gateways by label. Applied after hot-values.yaml and lab-values.yaml.
+sources: [ingress, service, gateway-httproute]
+extraArgs:
+  - --gateway-label-filter=extdns-gw=hot

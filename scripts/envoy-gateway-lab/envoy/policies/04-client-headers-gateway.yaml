@@ -1,0 +1,48 @@
+# 04 + 06 Client headers, Gateway-wide. Fixes R11-forged and R11-forwarded (04), and R13 (06).
+# One object for both, because only one ClientTrafficPolicy can target the whole Gateway: a second one is
+# marked Conflicted.
+#
+# 04 earlyRequestHeaders: run before Envoy's own header handling (before routing and before it appends the
+# client address to X-Forwarded-For). The client cannot choose these values:
+#   - X-Forwarded-For is removed, so Envoy starts a new one from the TCP peer (nginx: X-Forwarded-For = peer).
+#   - X-Forwarded-Host is set to the request's Host (:authority), as nginx does.
+#   - X-Forwarded-Port is set to 443 (every HTTPS listener here is 443; the HTTP listener only redirects).
+#   - X-Real-IP is set to the TCP peer address, as nginx does.
+#   - X-Forwarded-Scheme and X-Scheme are set to 'https' (every HTTPS listener here is https). A client value
+#     reached the backend before (R11-forged); these two are fixed values, not nginx's.
+#   - Forwarded (RFC 7239) is removed: nothing here sets it, so a client value would only pass through.
+# X-Forwarded-Proto needs nothing: Envoy sets it.
+#
+# 06 withUnderscoresAction DropHeader: drops a header whose name has an underscore and serves the request,
+# as nginx does. The Envoy Gateway default rejects the whole request (400, HTTP/2 stream reset).
+#
+# CRD: ClientTrafficPolicy spec.headers.earlyRequestHeaders and spec.headers.withUnderscoresAction
+# (api/v1alpha1/clienttrafficpolicy_types.go, v1.10.1). Scope: the Gateway, so every listener, unless
+# a listener has a policy of its own (05-path-listeners.yaml): that one replaces this one for its listener.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: gateway-client-headers
+  namespace: gateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: hot-gateway
+  headers:
+    earlyRequestHeaders:
+      remove:
+      - X-Forwarded-For
+      - Forwarded
+      set:
+      - name: X-Forwarded-Host
+        value: '%REQ(:AUTHORITY)%'
+      - name: X-Forwarded-Port
+        value: '443'
+      - name: X-Forwarded-Scheme
+        value: 'https'
+      - name: X-Scheme
+        value: 'https'
+      - name: X-Real-IP
+        value: '%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%'
+    withUnderscoresAction: DropHeader

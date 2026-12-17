@@ -1,0 +1,271 @@
+# CORS: each CORS path has two rules with the same path match, rewrite and backend.
+# The OPTIONS rule (preflight) has the CORS filter, without allowCredentials, and sets no Access-Control or Vary header.
+# The rule for every other method sets Access-Control-Allow-Origin: * and removes Access-Control-Allow-Credentials, and
+# adds no Vary: GETs answer "*" like nginx, so nothing varies by origin. The OPTIONS rule is listed first and is more
+# specific (method match), so it wins for preflights. Why: the CORS filter sends nothing without an Origin header
+# (CloudFront caches such answers for tiles), and nginx's '*' with credentials is refused by browsers. The OPTIONS rule also removes the
+# backend's own Access-Control-Allow-Credentials; checked with checks/cors-options.sh.
+# api.imagery.hotosm.org (namespace oam): eoapi-ingress (CORS on /stac, /raster, /), eoapi-browser and stac-map (no CORS), merged.
+# Replaces the nginx Ingress annotations.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: gateway-tls-api-imagery
+  namespace: oam
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    namespace: gateway-system
+  to:
+  - group: ''
+    kind: Secret
+    name: eoapi-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api-imagery
+  namespace: oam
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: api.imagery.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: '300'
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: https-api-imagery
+  hostnames:
+  - api.imagery.hotosm.org
+  rules:
+  - matches:
+    - method: OPTIONS
+      path:
+        type: PathPrefix
+        value: /stac
+    filters:
+    - type: CORS
+      cors:
+        allowOrigins:
+        - '*'
+        allowMethods:
+        - GET
+        - PUT
+        - POST
+        - DELETE
+        - PATCH
+        - OPTIONS
+        allowHeaders:
+        - DNT
+        - Keep-Alive
+        - User-Agent
+        - X-Requested-With
+        - If-Modified-Since
+        - Cache-Control
+        - Content-Type
+        - Range
+        - Authorization
+        maxAge: 1728000
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: eoapi-stac
+      port: 8080
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /stac
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        - name: Access-Control-Allow-Origin
+          value: '*'
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: eoapi-stac
+      port: 8080
+  - matches:
+    - method: OPTIONS
+      path:
+        type: PathPrefix
+        value: /raster
+    filters:
+    - type: CORS
+      cors:
+        allowOrigins:
+        - '*'
+        allowMethods:
+        - GET
+        - PUT
+        - POST
+        - DELETE
+        - PATCH
+        - OPTIONS
+        allowHeaders:
+        - DNT
+        - Keep-Alive
+        - User-Agent
+        - X-Requested-With
+        - If-Modified-Since
+        - Cache-Control
+        - Content-Type
+        - Range
+        - Authorization
+        maxAge: 1728000
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: eoapi-raster
+      port: 8080
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /raster
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        - name: Access-Control-Allow-Origin
+          value: '*'
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: eoapi-raster
+      port: 8080
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /browser
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    backendRefs:
+    - name: eoapi-browser
+      port: 8080
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /map
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    backendRefs:
+    - name: stac-map
+      port: 80
+  - matches:
+    - method: OPTIONS
+      path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: CORS
+      cors:
+        allowOrigins:
+        - '*'
+        allowMethods:
+        - GET
+        - PUT
+        - POST
+        - DELETE
+        - PATCH
+        - OPTIONS
+        allowHeaders:
+        - DNT
+        - Keep-Alive
+        - User-Agent
+        - X-Requested-With
+        - If-Modified-Since
+        - Cache-Control
+        - Content-Type
+        - Range
+        - Authorization
+        maxAge: 1728000
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: eoapi-doc-server
+      port: 80
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        - name: Access-Control-Allow-Origin
+          value: '*'
+        remove:
+        - Access-Control-Allow-Credentials
+    backendRefs:
+    - name: eoapi-doc-server
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api-imagery-https-redirect
+  namespace: oam
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: http
+  hostnames:
+  - api.imagery.hotosm.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        port: 443
+        statusCode: 308

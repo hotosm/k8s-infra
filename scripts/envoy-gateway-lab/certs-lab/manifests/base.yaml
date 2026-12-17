@@ -1,0 +1,70 @@
+# Lab objects for the certificate test. Placeholders filled in by run.sh from versions.env: @ENVOY_PROXY_IMAGE@ @PYTHON_IMAGE@
+apiVersion: v1
+kind: Namespace
+metadata: {name: certlab-gw, labels: {certlab: "1"}}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: certlab-app, labels: {certlab: "1"}}
+---
+# Own EnvoyProxy for Gateway "certlab": NodePort 32443 -> host 127.0.0.1:38443. The shared Gateway's proxy keeps 31080/31443.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: {name: certlab-proxy, namespace: certlab-gw}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 1
+        container:
+          image: '@ENVOY_PROXY_IMAGE@'
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 512Mi}}
+      envoyService:
+        type: NodePort
+        externalTrafficPolicy: Cluster
+        patch:
+          type: StrategicMerge
+          value: {spec: {ports: [{port: 443, nodePort: 32443}]}}
+---
+# Second one, for Gateway "plain" (step 5 and 6): listener port 8443 -> NodePort 32080 -> host 127.0.0.1:38080.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: {name: plain-proxy, namespace: certlab-gw}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 1
+        container:
+          image: '@ENVOY_PROXY_IMAGE@'
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 512Mi}}
+      envoyService:
+        type: NodePort
+        externalTrafficPolicy: Cluster
+        patch:
+          type: StrategicMerge
+          value: {spec: {ports: [{port: 8443, nodePort: 32080}]}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: certlab-app}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      containers:
+      - name: web
+        image: '@PYTHON_IMAGE@'
+        command: [python, -m, http.server, "8080", --directory, /tmp]
+        resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: certlab-app}
+spec:
+  selector: {app: web}
+  ports: [{port: 80, targetPort: 8080}]

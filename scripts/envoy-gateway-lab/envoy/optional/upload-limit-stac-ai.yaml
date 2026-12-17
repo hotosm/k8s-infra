@@ -1,0 +1,28 @@
+# OPTIONAL, not applied by install.sh (it only reads envoy/policies/). Request body limit of 100 MiB on one route.
+#
+# nginx: proxy-body-size 100m on the Ingress. The Gateway API has no body-size field, so the only Envoy Gateway
+# way that gives a 413 for every request is BackendTrafficPolicy spec.requestBuffer, mode BufferAndLimit:
+# Envoy receives the whole body first (up to the limit, in memory), answers 413 above it, and only then sends the
+# request to the backend. Costs, measured in this lab (checks/upload-memory.sh):
+#   - memory in the proxy: up to the limit per request that is in flight (100 MiB each), with the proxy limit at 768 Mi;
+#   - the upload no longer streams: a slow upload reaches the backend only when it is complete;
+#   - HTTP upgrades are turned off on the route, so a websocket on it fails;
+# The plan's default is no limit at the gateway, so this file stays out of envoy/policies/.
+#
+# Route-level policy, so mergeType is required: without it the route loses the Gateway-wide timeouts (15 s again).
+# Only one BackendTrafficPolicy per route: if the route already has one, put these fields in it.
+# CRD: gateway.envoyproxy.io/v1alpha1 BackendTrafficPolicy, spec.requestBuffer.{limit,mode}, spec.mergeType.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: stac-ai-upload-limit
+  namespace: fair-prod
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: stac-ai
+  requestBuffer:
+    limit: 100Mi
+    mode: BufferAndLimit

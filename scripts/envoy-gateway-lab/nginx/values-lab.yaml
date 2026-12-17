@@ -1,0 +1,11 @@
+# Lab differences: one replica instead of two (and so no zone spread), fixed NodePorts instead of a load
+# balancer, and a recognisable made-up address in Ingress status.
+controller:
+  replicaCount: 1
+  service:
+    type: NodePort
+    nodePorts: {http: 30080, https: 30443}
+  publishService:
+    enabled: false # can't be combined with publish-status-address
+  extraArgs:
+    publish-status-address: 192.0.2.10

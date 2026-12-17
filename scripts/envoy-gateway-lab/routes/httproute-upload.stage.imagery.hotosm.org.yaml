@@ -1,0 +1,66 @@
+# upload.stage.imagery.hotosm.org (namespace oam-staging): uploader-api; proxy-body-size 10m has no Gateway API field.
+# Replaces the nginx Ingress annotations.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: gateway-tls-upload-stage-imagery
+  namespace: oam-staging
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    namespace: gateway-system
+  to:
+  - group: ''
+    kind: Secret
+    name: uploader-api-staging-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: upload-stage-imagery
+  namespace: oam-staging
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: upload.stage.imagery.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: '300'
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: https-upload-stage-imagery
+  hostnames:
+  - upload.stage.imagery.hotosm.org
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    backendRefs:
+    - name: uploader-api
+      port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: upload-stage-imagery-https-redirect
+  namespace: oam-staging
+spec:
+  parentRefs:
+  - name: hot-gateway
+    namespace: gateway-system
+    sectionName: http
+  hostnames:
+  - upload.stage.imagery.hotosm.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        port: 443
+        statusCode: 308

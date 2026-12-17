@@ -1,0 +1,49 @@
+# GatewayClass "envoy" and the EnvoyProxy that every Gateway of this class uses.
+# Field names are from api/v1alpha1/envoyproxy_types.go and shared_types.go at tag v1.10.1.
+# Placeholder, filled in by install.sh from versions.env: @ENVOY_PROXY_IMAGE@
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: hot-proxy
+    namespace: envoy-gateway-system
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: hot-proxy
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 1
+        container:
+          image: '@ENVOY_PROXY_IMAGE@'
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            # No CPU limit. The memory limit is far above what the tests should need, so that an OOM kill
+            # can't be mistaken for a controller difference.
+            limits: {memory: 768Mi}
+      envoyService:
+        type: NodePort
+        # Local keeps the client address, but this lab has one node, so Cluster is the simpler choice here.
+        externalTrafficPolicy: Cluster
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+              # Gateway listener ports 80 and 443 become Service ports 80 and 443. The container listens on
+              # port + 10000 (10080, 10443), so no privileged port is needed: servicePortToContainerPort in
+              # internal/gatewayapi/listener.go. The list merges on the key "port".
+              - port: 80
+                nodePort: 31080
+              - port: 443
+                nodePort: 31443

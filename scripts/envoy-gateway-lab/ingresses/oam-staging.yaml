@@ -1,0 +1,75 @@
+---
+# Source: uploader-api/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: uploader-api
+  labels:
+    helm.sh/chart: uploader-api-0.6.1
+    app.kubernetes.io/name: uploader-api
+    app.kubernetes.io/instance: uploader-api
+    app.kubernetes.io/version: "main"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: upload.stage.imagery.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    nginx.ingress.kubernetes.io/proxy-body-size: 10m
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "upload.stage.imagery.hotosm.org"
+      secretName: "uploader-api-staging-tls"
+  rules:
+    - host: "upload.stage.imagery.hotosm.org"
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: uploader-api
+                port:
+                  number: 8080
+---
+# Source: uploader-api/templates/s3-ingress.yaml
+# The store's S3 API, public because the browser PUTs straight to it and STAC
+# asset URLs are fetched from outside the cluster. The subchart's own ingress
+# backs onto the console port, so it cannot serve this.
+#
+# No CORS annotations: RustFS answers preflights from the bucket configuration
+# bucket-init applies, and duplicate headers make browsers reject the response.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: uploader-api-s3
+  labels:
+    helm.sh/chart: uploader-api-0.6.1
+    app.kubernetes.io/name: uploader-api
+    app.kubernetes.io/instance: uploader-api
+    app.kubernetes.io/version: "main"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: s3
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: s3.stage.imagery.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "s3.stage.imagery.hotosm.org"
+      secretName: "oam-s3-staging-tls"
+  rules:
+    - host: "s3.stage.imagery.hotosm.org"
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: uploader-api-rustfs-svc
+                port:
+                  name: endpoint
