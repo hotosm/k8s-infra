@@ -9,12 +9,13 @@ set -euo pipefail
 # failure.  Each resource is checked before creation.
 #
 # Usage:
-#   bash create-route53-s3-redirect.sh <source-domain> <target-domain> [aws-profile]
+#   bash create-route53-s3-redirect.sh <source-domain> <target-domain>
 #
 # Example:
 #   bash create-route53-s3-redirect.sh old.example.com new.example.com
 #
 # Environment variables (all optional):
+#   AWS_PROFILE         - AWS CLI profile            (default: admin)
 #   AWS_REGION          - S3 bucket region           (default: us-east-1)
 #   REDIRECT_PROTOCOL   - http or https              (default: https)
 #   ROUTE53_ZONE_NAME   - force a specific hosted-zone name
@@ -65,14 +66,14 @@ aws_cmd() {
 
 # ── Arguments & validation ────────────────────────────────────
 
-if [[ $# -lt 2 ]]; then
-  echo "Usage: $SCRIPT_NAME <source-domain> <target-domain> [aws-profile]"
+if [[ $# -ne 2 ]]; then
+  echo "Usage: $SCRIPT_NAME <source-domain> <target-domain>"
   exit 1
 fi
 
 SOURCE_DOMAIN="${1%.}"
 TARGET_DOMAIN="${2%.}"
-PROFILE="${3:-admin}"
+PROFILE="${AWS_PROFILE:-admin}"
 REGION="${AWS_REGION:-us-east-1}"
 REDIRECT_PROTOCOL="${REDIRECT_PROTOCOL:-https}"
 PRICE_CLASS="${PRICE_CLASS:-PriceClass_100}"

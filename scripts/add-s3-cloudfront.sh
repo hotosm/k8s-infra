@@ -6,11 +6,13 @@ set -euo pipefail
 # NOTE: Designed for data buckets, not static frontends!
 #
 # Usage:
-#   bash add-s3-cloudfront.sh <bucket-name> [profile-name]
-#     [--public-path <path>]...
+#   bash add-s3-cloudfront.sh <bucket-name> [--public-path <path>]...
+#
+# Environment:
+#   AWS_PROFILE (optional) - defaults to admin
 #
 # Example:
-#   bash add-s3-cloudfront.sh my-bucket admin \
+#   bash add-s3-cloudfront.sh my-bucket \
 #     --public-path tutorials \
 #     --public-path publicuploads
 # -------------------------------------------------------------
@@ -23,14 +25,13 @@ if [[ ! -x "$JQ_CMD" ]]; then
 fi
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <bucket-name> [profile-name] [--public-path <path>]"
+  echo "Usage: $0 <bucket-name> [--public-path <path>]..."
   exit 1
 fi
 
 BUCKET="$1"
-PROFILE="${2:-admin}"
-shift || true
-shift || true
+PROFILE="${AWS_PROFILE:-admin}"
+shift
 
 PUBLIC_PATHS=()
 

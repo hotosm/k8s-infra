@@ -3,9 +3,11 @@ set -euo pipefail
 # -------------------------------------------------------------
 # Restore S3 Intelligent-Tiering archived objects under one or more prefixes
 # Usage:
-#   AWS_PROFILE=admin bash unarchive-s3-path.sh <bucket-name> <prefix>...
+#   bash unarchive-s3-path.sh <bucket-name> <prefix>...
 #
-# Optional: EXCLUDE=<grep -E regex> skips matching keys.
+# Environment:
+#   AWS_PROFILE (optional) - defaults to admin
+#   EXCLUDE (optional) - grep -E regex, skips matching keys
 #
 # Re-run the same command to check progress. It is safe to repeat.
 # Done when every object reports "readable".
@@ -26,12 +28,13 @@ set -euo pipefail
 #       sed "s|^|projects/$P/|; s|$|odm/|")
 # -------------------------------------------------------------
 if [[ $# -lt 2 ]]; then
-  echo "Usage: AWS_PROFILE=<profile> $0 <bucket-name> <prefix>..."
+  echo "Usage: $0 <bucket-name> <prefix>..."
   exit 1
 fi
 
 BUCKET="$1"
 shift
+PROFILE="${AWS_PROFILE:-admin}"
 PARALLEL_REQUESTS=32
 # Intelligent-Tiering never archives objects smaller than 128 KiB.
 MIN_ARCHIVABLE_BYTES=131072
@@ -51,7 +54,7 @@ done
 echo "========================================="
 echo "🪣 Bucket: $BUCKET"
 echo "📁 Prefixes: $#"
-echo "👔 Profile: ${AWS_PROFILE:-admin}"
+echo "👔 Profile: $PROFILE"
 echo "🚫 Exclude: ${EXCLUDE:-none}"
 echo "========================================="
 
@@ -60,6 +63,7 @@ echo "========================================="
 restore_key() {
   local key="$1" err
   if err=$(aws s3api restore-object --bucket "$BUCKET" --key "$key" \
+    --profile "$PROFILE" \
     --restore-request '{"GlacierJobParameters": {"Tier": "Standard"}}' 2>&1); then
     echo "requested $key"
   elif [[ "$err" == *InvalidObjectState* ]]; then
@@ -71,10 +75,11 @@ restore_key() {
   fi
 }
 export -f restore_key
-export BUCKET
+export BUCKET PROFILE
 
 for prefix in "$@"; do
   aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$prefix" \
+    --profile "$PROFILE" \
     --query "Contents[?Size >= \`$MIN_ARCHIVABLE_BYTES\`].Key" --output text |
     tr '\t' '\n' | { grep -vE "$SKIP_KEYS" || true; }
 done |

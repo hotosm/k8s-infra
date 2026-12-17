@@ -3,18 +3,19 @@ set -euo pipefail
 # -------------------------------------------------------------
 # Create an S3 bucket and an IAM user with scoped access
 # Usage:
-#   bash create-s3-bucket.sh <bucket-name> [profile-name]
+#   bash create-s3-bucket.sh <bucket-name>
 #
 # Environment:
+#   AWS_PROFILE (optional) - defaults to admin
 #   AWS_REGION (optional) - defaults to us-east-1
 # -------------------------------------------------------------
-if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <bucket-name> [profile-name]"
+if [[ $# -ne 1 ]]; then
+  echo "Usage: $0 <bucket-name>"
   exit 1
 fi
 
 BUCKET="$1"
-PROFILE="${2:-admin}"
+PROFILE="${AWS_PROFILE:-admin}"
 REGION="${AWS_REGION:-us-east-1}"
 IAM_USER="s3-${BUCKET}-access"
 

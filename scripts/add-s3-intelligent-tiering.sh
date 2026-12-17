@@ -3,7 +3,10 @@ set -euo pipefail
 # -------------------------------------------------------------
 # Apply lifecycle policy to transition ALL objects to Intelligent-Tiering
 # Usage:
-#   bash add-s3-intelligent-tiering.sh <bucket-name> [profile-name]
+#   bash add-s3-intelligent-tiering.sh <bucket-name>
+#
+# Environment:
+#   AWS_PROFILE (optional) - defaults to admin
 #
 # This policy:
 #   - Transitions ALL objects (existing + new) to Intelligent-Tiering after 0 days
@@ -29,13 +32,13 @@ set -euo pipefail
 #  --recursive --storage-class STANDARD --metadata-directive COPY
 #
 # -------------------------------------------------------------
-if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <bucket-name> [profile-name]"
+if [[ $# -ne 1 ]]; then
+  echo "Usage: $0 <bucket-name>"
   exit 1
 fi
 
 BUCKET="$1"
-PROFILE="${2:-admin}"
+PROFILE="${AWS_PROFILE:-admin}"
 
 echo "========================================="
 echo "🪣 Bucket: $BUCKET"
