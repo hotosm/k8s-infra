@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # -------------------------------------------------------------
-# Create an IAM user with SES send email permissions (idempotent)
+# Create an IAM user with SES send email permissions, and print its SMTP login
 # Usage:
 #   bash create-aws-email-user.sh <app-name>
 #
@@ -72,38 +72,50 @@ aws iam put-user-policy \
   --profile "$PROFILE"
 
 # -------------------------------------------------------------
-# 3. Create or reuse access keys (idempotent)
+# 3. Create access key, and derive the SMTP password from it
 # -------------------------------------------------------------
 EXISTING_KEY=$(aws iam list-access-keys --user-name "$IAM_USER" --profile "$PROFILE" \
   | jq -r '.AccessKeyMetadata[0].AccessKeyId // empty')
 
 if [[ -n "$EXISTING_KEY" ]]; then
-  echo "Existing access key found, reusing..."
-  AWS_ACCESS_KEY_ID="$EXISTING_KEY"
-  # Retrieve secret from previous run is not possible, so warn user
-  echo "⚠️ Existing key reused, secret access key cannot be retrieved. Create a new key if needed."
-  AWS_SECRET_ACCESS_KEY="REPLACE_WITH_NEW_KEY_IF_NEEDED"
-else
-  echo "Creating new access key..."
-  CREDS_JSON=$(aws iam create-access-key --user-name "$IAM_USER" --profile "$PROFILE")
-  AWS_ACCESS_KEY_ID=$(echo "$CREDS_JSON" | jq -r .AccessKey.AccessKeyId)
-  AWS_SECRET_ACCESS_KEY=$(echo "$CREDS_JSON" | jq -r .AccessKey.SecretAccessKey)
+  echo "⚠️ User already has access key $EXISTING_KEY, and its SMTP password cannot be retrieved."
+  echo "If the password is lost, delete the key and re-run (this breaks any app still using it):"
+  echo "  aws iam delete-access-key --user-name $IAM_USER --access-key-id $EXISTING_KEY --profile $PROFILE"
+  exit 0
 fi
 
+echo "Creating new access key..."
+CREDS_JSON=$(aws iam create-access-key --user-name "$IAM_USER" --profile "$PROFILE")
+SMTP_USER=$(echo "$CREDS_JSON" | jq -r .AccessKey.AccessKeyId)
+SECRET_ACCESS_KEY=$(echo "$CREDS_JSON" | jq -r .AccessKey.SecretAccessKey)
+
+# SES SMTP rejects the raw secret key, the password has to be derived from it
+# https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html
+SMTP_PASSWORD=$(SECRET="$SECRET_ACCESS_KEY" REGION="$REGION" python3 - <<'EOF'
+import base64, hashlib, hmac, os
+
+key = ("AWS4" + os.environ["SECRET"]).encode()
+for part in ("11111111", os.environ["REGION"], "ses", "aws4_request", "SendRawEmail"):
+    key = hmac.new(key, part.encode(), hashlib.sha256).digest()
+print(base64.b64encode(b"\x04" + key).decode())
+EOF
+)
+
 # -------------------------------------------------------------
-# 4. Output credentials
+# 4. Output SMTP credentials
 # -------------------------------------------------------------
 echo
 echo "✅ Done!"
 echo "-----------------------------------------"
-echo "Generated credentials for IAM user: $IAM_USER"
+echo "SMTP credentials for IAM user: $IAM_USER"
 echo "-----------------------------------------"
 cat <<EOF
-[default]
-aws_access_key_id=${AWS_ACCESS_KEY_ID}
-aws_secret_access_key=${AWS_SECRET_ACCESS_KEY}
+SMTP_HOST=email-smtp.${REGION}.amazonaws.com
+SMTP_PORT=587
+SMTP_USER=${SMTP_USER}
+SMTP_PASSWORD=${SMTP_PASSWORD}
 EOF
 echo "-----------------------------------------"
 echo
-echo "💡 Tip: Save this as './credentials' and use it in your app's Kubernetes Secret for SES access."
+echo "💡 Tip: Save these now, the password can't be shown again. Send from any @${VERIFIED_IDENTITY} address."
 echo
