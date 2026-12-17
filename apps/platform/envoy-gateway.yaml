@@ -1,0 +1,39 @@
+# Envoy Gateway controller, beside ingress-nginx. CRDs: envoy-gateway-crds.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gateway
+  namespace: argocd
+  # Deleting this app removes the controller, GatewayClass and Gateway (not the CRDs)
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: oci://docker.io/envoyproxy/gateway-helm
+      chart: gateway-helm
+      targetRevision: v1.10.1
+      helm:
+        releaseName: envoy-gateway
+        valueFiles:
+          - $k8s-infra/apps/platform/envoy-gateway/helm/values.yaml
+    - repoURL: https://github.com/hotosm/k8s-infra.git
+      targetRevision: HEAD
+      ref: k8s-infra
+
+    # Extra resources (top level only, so helm/values.yaml is not applied)
+    - repoURL: https://github.com/hotosm/k8s-infra.git
+      targetRevision: HEAD
+      path: apps/platform/envoy-gateway
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: envoy-gateway-system
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    # Retry if this syncs before the CRDs exist
+    retry: {limit: 5, backoff: {duration: 30s, factor: 2, maxDuration: 5m}}
