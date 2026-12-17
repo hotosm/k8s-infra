@@ -122,6 +122,7 @@ apiServices:
   - stac
 browser:
   enabled: true
+  catalogUrl: "https://stac.ai.hotosm.org/stac/"
 docServer:
   enabled: false
 raster:

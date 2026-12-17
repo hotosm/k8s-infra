@@ -209,7 +209,7 @@ end
 curl -fsS -H "$AUTH" $API/predictions/$PRED_ID/result/ > /tmp/res.json
 curl -fsSL (jq -r .geojson /tmp/res.json) | jq '.features | length'
 curl -sS -o /dev/null -w '%{http_code}\n' (jq -r .pmtiles /tmp/res.json)
-curl -sS -o /dev/null -w '%{http_code}\n' (jq -r .fgb /tmp/res.json)
+curl -sS -o /dev/null -w '%{http_code}\n' (jq -r .geoparquet /tmp/res.json)
 ```
 
 Expect some features and `200` for both downloads. The result links are presigned
