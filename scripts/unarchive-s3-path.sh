@@ -51,7 +51,7 @@ done
 echo "========================================="
 echo "🪣 Bucket: $BUCKET"
 echo "📁 Prefixes: $#"
-echo "👔 Profile: ${AWS_PROFILE:-default}"
+echo "👔 Profile: ${AWS_PROFILE:-admin}"
 echo "🚫 Exclude: ${EXCLUDE:-none}"
 echo "========================================="
 
