@@ -123,7 +123,7 @@ stac-auth-proxy:
 eoapi-notifier:
   enabled: false
 
-# apps/monitoring already runs these cluster-wide.
+# apps/observability/monitoring already runs these cluster-wide.
 monitoring:
   metricsServer:
     enabled: false

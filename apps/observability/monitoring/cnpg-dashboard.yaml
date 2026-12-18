@@ -1,6 +1,6 @@
 # CloudNativePG dashboard, vendored from
 # https://github.com/cloudnative-pg/grafana-dashboards (charts/cluster).
-# Auto-imported by the Grafana sidecar in apps/monitoring (label grafana_dashboard,
+# Auto-imported by the Grafana sidecar in apps/observability/monitoring (label grafana_dashboard,
 # searchNamespaces: ALL). Datasource inputs are bound to the uids kube-prometheus-stack
 # provisions (prometheus / __expr__); re-substitute those if you re-vendor.
 apiVersion: v1

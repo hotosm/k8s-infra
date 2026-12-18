@@ -8,13 +8,13 @@ discovers and scrapes them; no per-app Prometheus.
 ## Required before first sync: Grafana admin secret
 
 Grafana reads `grafana-admin-creds` (referenced in `helm/values.yaml`). Seal it
-into the `monitoring` ns and commit it here so the `path: apps/monitoring` source
+into the `monitoring` ns and commit it here so the `path: apps/observability/monitoring` source
 applies it:
 
 ```bash
 kubectl create secret generic grafana-admin-creds -n monitoring \
   --from-literal=admin-user=admin --from-literal=admin-password="xxx" \
-  --dry-run=client -o yaml | kubeseal -o yaml > apps/monitoring/grafana-admin-creds.yaml
+  --dry-run=client -o yaml | kubeseal -o yaml > apps/observability/monitoring/grafana-admin-creds.yaml
 ```
 
 ## Alertmanager Slack
@@ -29,7 +29,7 @@ Webhooks**, add a webhook for `#hot-tech-alerts`, and copy its URL.
 ```bash
 kubectl create secret generic alertmanager-slack -n monitoring \
   --from-literal=webhook-url='https://hooks.slack.com/services/...' \
-  --dry-run=client -o yaml | kubeseal -o yaml > apps/monitoring/alertmanager-slack.yaml
+  --dry-run=client -o yaml | kubeseal -o yaml > apps/observability/monitoring/alertmanager-slack.yaml
 ```
 
 Create this before syncing; Alertmanager mounts it at startup.
@@ -110,7 +110,7 @@ It's a ConfigMap labelled `grafana_dashboard`, so the sidecar imports it automat
 - no Grafana-side config. It renders in UTC so graphs line up with container logs.
 
 - **CloudNativePG** - every Postgres cluster in `databases/`: connections,
-  replication lag, WAL, backups. Vendored to `apps/monitoring/cnpg-dashboard.yaml`
+  replication lag, WAL, backups. Vendored to `apps/observability/monitoring/cnpg-dashboard.yaml`
   from the upstream `cloudnative-pg/grafana-dashboards` repo; clusters appear once
   the `PodMonitor` at the bottom of their manifest in `databases/` is synced.
 
@@ -118,7 +118,7 @@ For anything ad-hoc, use **Explore** and paste the queries below.
 
 ## Logs (Loki)
 
-Alloy tails every pod's stdout into Loki (both in `apps/logging.yaml`),
+Alloy tails every pod's stdout into Loki (both in `apps/observability/logging.yaml`),
 kept 30 days in S3 ("hotosm-k8s-loki-chunks", "hotosm-k8s-loki-ruler").
 
 In Grafana, **Drilldown -> Logs** browses by app with no

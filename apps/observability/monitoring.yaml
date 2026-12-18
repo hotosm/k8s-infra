@@ -14,14 +14,14 @@ spec:
       helm:
         releaseName: monitoring
         valueFiles:
-          - $k8s-infra/apps/monitoring/helm/values.yaml
+          - $k8s-infra/apps/observability/monitoring/helm/values.yaml
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
       ref: k8s-infra
     # Sealed grafana-admin-creds (non-recursive; skips helm/).
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
-      path: apps/monitoring
+      path: apps/observability/monitoring
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

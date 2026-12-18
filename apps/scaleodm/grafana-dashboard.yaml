@@ -1,6 +1,6 @@
-# Auto-imported by the Grafana sidecar in apps/monitoring (label grafana_dashboard,
+# Auto-imported by the Grafana sidecar in apps/observability/monitoring (label grafana_dashboard,
 # searchNamespaces: ALL). Applied by the `path: apps/scaleodm` source in
-# apps/scaleodm.yaml. Queries are documented in apps/monitoring/README.md.
+# apps/scaleodm.yaml. Queries are documented in apps/observability/monitoring/README.md.
 #
 # timezone is utc, not browser: container logs and `kubectl` output are UTC, and
 # comparing a graph against a log line is the main thing this dashboard is for.
