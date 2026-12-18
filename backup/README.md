@@ -18,7 +18,7 @@ kubectl apply -f main.yaml
 ## 2. Velero (Storage)
 
 - Velero backs up all namespaces daily (except `kube-system`, `velero`
-  and `postgres`) and keeps them 30 days. See `apps/velero/helm/values.yaml`.
+  and `postgres`) and keeps them 30 days. See `apps/platform/velero/helm/values.yaml`.
 - Volume data is copied through the pods, so backups need the whole
   namespace, not just the PVs/PVCs.
 - To test this, restore on a local TalosOS cluster.
@@ -34,12 +34,12 @@ schedule, so the new cluster can't change or add to the prod backups:
 
 ```bash
 kubectl create namespace velero
-kubectl apply -f apps/velero/sealed-secret.yaml
+kubectl apply -f apps/platform/velero/sealed-secret.yaml
 
 helm upgrade --install velero velero \
   --repo https://vmware-tanzu.github.io/helm-charts --version 12.2.5 \
   -n velero \
-  -f apps/velero/helm/values.yaml \
+  -f apps/platform/velero/helm/values.yaml \
   -f backup/restore-values.yaml
 ```
 

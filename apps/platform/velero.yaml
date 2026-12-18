@@ -13,7 +13,7 @@ spec:
       helm:
         releaseName: velero
         valueFiles:
-          - $k8s-infra/apps/velero/helm/values.yaml
+          - $k8s-infra/apps/platform/velero/helm/values.yaml
 
     # Git repo containing values.yaml
     - repoURL: https://github.com/hotosm/k8s-infra.git
@@ -23,7 +23,7 @@ spec:
     # Extra resources
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
-      path: apps/velero
+      path: apps/platform/velero
   destination:
     server: https://kubernetes.default.svc
     namespace: velero
