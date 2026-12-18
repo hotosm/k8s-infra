@@ -111,7 +111,7 @@ argo:
     # hold a slot for up to 48h, so keep enough slots for ~1h task jobs.
     parallelism: 15
 
-    # Scraped by the cluster-wide kube-prometheus-stack (apps/monitoring).
+    # Scraped by the cluster-wide kube-prometheus-stack (apps/observability/monitoring).
     metricsConfig:
       enabled: true
       # Deliberately no metricsTTL: it evicts custom metrics from controller memory
