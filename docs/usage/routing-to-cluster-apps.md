@@ -100,7 +100,7 @@ kubectl create secret generic external-dns-aws-creds \
   --dry-run=client -o yaml > secret.yaml
 
 kubeseal -f secret.yaml -w sealed-secret.yaml
-# Move the file to apps/external-dns/sealed-secret.yaml
+# Move the file to apps/platform/external-dns/sealed-secret.yaml
 # The secret.yaml can be discarded
 ```
 
@@ -114,7 +114,7 @@ kubeseal -f secret.yaml -w sealed-secret.yaml
 ### Updating external-dns
 
 - To update in future (e.g. update version), modify the file:
-  `apps/external-dns.yaml`
+  `apps/platform/external-dns.yaml`
 - To add a new hosted zone:
   1. Modify the IAM Policy to include the Zone ID.
   2. Modify the helm values to include the domain.

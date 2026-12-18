@@ -1,19 +1,19 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: external-dns
+  name: velero
   namespace: argocd
 spec:
   project: default
   sources:
     # Helm chart + values
-    - repoURL: https://kubernetes-sigs.github.io/external-dns
-      chart: external-dns
-      targetRevision: 1.18.0
+    - repoURL: https://vmware-tanzu.github.io/helm-charts
+      chart: velero
+      targetRevision: 12.2.5
       helm:
-        releaseName: external-dns
+        releaseName: velero
         valueFiles:
-          - $k8s-infra/apps/external-dns/helm/values.yaml
+          - $k8s-infra/apps/platform/velero/helm/values.yaml
 
     # Git repo containing values.yaml
     - repoURL: https://github.com/hotosm/k8s-infra.git
@@ -23,11 +23,13 @@ spec:
     # Extra resources
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
-      path: apps/external-dns
+      path: apps/platform/velero
   destination:
     server: https://kubernetes.default.svc
-    namespace: kube-system
+    namespace: velero
   syncPolicy:
     automated:
       selfHeal: true
       prune: true
+    syncOptions:
+      - CreateNamespace=true

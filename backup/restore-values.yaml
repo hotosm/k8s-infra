@@ -1,5 +1,5 @@
 # Velero values for a new cluster we restore into, used with
-# apps/velero/helm/values.yaml: read-only bucket and no schedule.
+# apps/platform/velero/helm/values.yaml: read-only bucket and no schedule.
 configuration:
   backupStorageLocation:
     - provider: aws
