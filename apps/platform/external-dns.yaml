@@ -13,7 +13,7 @@ spec:
       helm:
         releaseName: external-dns
         valueFiles:
-          - $k8s-infra/apps/external-dns/helm/values.yaml
+          - $k8s-infra/apps/platform/external-dns/helm/values.yaml
 
     # Git repo containing values.yaml
     - repoURL: https://github.com/hotosm/k8s-infra.git
@@ -23,7 +23,7 @@ spec:
     # Extra resources
     - repoURL: https://github.com/hotosm/k8s-infra.git
       targetRevision: HEAD
-      path: apps/external-dns
+      path: apps/platform/external-dns
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
