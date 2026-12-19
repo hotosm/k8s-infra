@@ -1,0 +1,52 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef: {group: gateway.envoyproxy.io, kind: EnvoyProxy, name: hot-proxy, namespace: envoy-gateway-system}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: hot-proxy
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        # Two proxies, spread over zones, as for nginx
+        replicas: 2
+        container:
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            # No CPU limit, so the proxy is never throttled
+            limits: {memory: 768Mi}
+        pod:
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: topology.kubernetes.io/zone
+              whenUnsatisfiable: ScheduleAnyway
+              labelSelector:
+                matchLabels: {app.kubernetes.io/name: envoy, app.kubernetes.io/managed-by: envoy-gateway}
+              matchLabelKeys: [gateway.envoyproxy.io/owning-gateway-name, gateway.envoyproxy.io/owning-gateway-namespace]
+      envoyPDB:
+        minAvailable: 1
+      envoyService:
+        type: LoadBalancer
+        annotations:
+          service.beta.kubernetes.io/aws-load-balancer-type: nlb
+        # NLB with Local: the NLB targets nodes (instance mode), which should keep the client IP;
+        # Cluster would replace it with a node IP. Only nodes running a proxy pass the
+        # health check, so a proxy moving nodes can reset open connections and
+        # briefly drop new ones.
+        # Not tested on AWS yet.
+        externalTrafficPolicy: Local
