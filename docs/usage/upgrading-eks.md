@@ -9,6 +9,16 @@ Set the target version once, use it throughout:
 export TARGET=1.34
 export REGION=us-east-1
 export CLUSTER=hotosm-production-cluster
+export CONTEXT=<your-kube-context>
+```
+
+Order: pre-checks -> control plane + add-ons -> core node group -> Karpenter AMIs -> verify.
+
+The cluster is on the `STANDARD` support policy, so AWS upgrades the control plane by itself when standard support ends. Upgrade before that date:
+
+```bash
+aws eks describe-cluster-versions --region $REGION --cluster-versions <current version> \
+  --query 'clusterVersions[0].endOfStandardSupportDate'
 ```
 
 ## 1. Pre-checks
@@ -22,127 +32,157 @@ aws eks list-insights --region $REGION --cluster-name $CLUSTER \
 
 Investigate anything not PASSING. Insights refreshes on AWS's own schedule (~daily), so it can lag reality by up to a day - cross-check against actual cluster state before treating a warning as blocking.
 
+Upgrade insights with `ERROR` must be fixed before upgrading.
+
+### Deprecated APIs
+
 Check apps for removed APIs:
 
 ```bash
-helm template <release> <chart> --kube-version $TARGET.0 2>&1 | grep -iE 'removed|deprecated'
+# Live cluster: anything still calling a deprecated API
+kubectl --context $CONTEXT get --raw /metrics | grep apiserver_requested_deprecated_apis
+
+# Manifests under apps/
+grep -rh '^apiVersion:' apps/ --include=*.yaml | sort | uniq -c
+
+# Helm charts (version and values from apps/<app>.yaml or terraform/helm-repos.tf)
+helm template <release> <chart> --repo <repo-url> --version <version> \
+  -f <values-file> --kube-version $TARGET.0 | grep '^apiVersion:' | sort | uniq -c
 ```
 
+For OCI charts, use `oci://<registry>/<chart>` instead of `<chart> --repo <repo-url>`. Compare against the [deprecation guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/).
+
 Common breakers: `extensions/v1beta1`, `networking.k8s.io/v1beta1`, `policy/v1beta1`, `batch/v1beta1`, `autoscaling/v2beta*`.
+
+### Operators
+
+Check every operator supports the target version and upgrade it first if not. Karpenter is the usual blocker, see its [compatibility matrix](https://karpenter.sh/docs/upgrading/compatibility/#compatibility-matrix).
+
+### Cluster state
+
+```bash
+kubectl --context $CONTEXT get clusters.postgresql.cnpg.io -n postgres  # healthy, prod DBs with 2 instances
+kubectl --context $CONTEXT get pdb -A                                    # 0 allowed disruptions blocks the drain
+bash scripts/verify-cnpg-backups.sh  # backups archiving (uses the current kube context)
+```
+
+- Check node capacity: the first new node in each AZ takes everything drained in that AZ.
+- Pick a quiet time and let people know.
 
 ## 2. Look up target versions
 
 ```bash
-# Managed EKS add-ons
+# Add-ons
 for addon in aws-ebs-csi-driver vpc-cni coredns kube-proxy; do
-  echo "=== $addon ==="
-  aws eks describe-addon-versions --region $REGION \
+  echo "$addon: $(aws eks describe-addon-versions --region $REGION \
     --addon-name $addon --kubernetes-version $TARGET \
     --query 'addons[0].addonVersions[?compatibilities[0].defaultVersion==`true`].addonVersion' \
-    --output text
+    --output text)"
 done
 
-# AL2023 x86_64 EKS AMI release (Karpenter CPU nodes)
-aws ssm get-parameter --region $REGION \
-  --name /aws/service/eks/optimized-ami/$TARGET/amazon-linux-2023/x86_64/standard/recommended/release_version \
-  --query 'Parameter.Value' --output text
-# → e.g. 1.34.9-20260625 - use the date part (20260625) in the Karpenter alias
+# AL2023 release: full value for the node group, date part for Karpenter
+aws ssm get-parameter --region $REGION --query Parameter.Value --output text \
+  --name /aws/service/eks/optimized-ami/$TARGET/amazon-linux-2023/x86_64/standard/recommended/release_version
 
-# AL2023 x86_64 NVIDIA GPU AMI (Karpenter GPU nodes)
-aws ssm get-parameter --region $REGION \
-  --name /aws/service/eks/optimized-ami/$TARGET/amazon-linux-2023/x86_64/nvidia/recommended/image_id \
-  --query 'Parameter.Value' --output text
+# NVIDIA AMI for Karpenter GPU nodes
+aws ssm get-parameter --region $REGION --query Parameter.Value --output text \
+  --name /aws/service/eks/optimized-ami/$TARGET/amazon-linux-2023/x86_64/nvidia/recommended/image_id
 ```
 
-Note: `describe-addon-versions` returns the "default" pinned version for the target Kubernetes minor. If the currently-installed version of vpc-cni or coredns is already ≥ the default and still marked compatible, keep it - no need to roll add-ons backwards. Only `kube-proxy` must be bumped to match the new control plane.
-
-## 3. Update Terraform variables
+## 3. Control plane + add-ons
 
 Edit `terraform/variables.tf`:
 
 ```hcl
 kubernetes_version  = "1.34"
-ebs_driver_version  = "..."   # from step 2
+ebs_driver_version  = "..."
 vpc_cni_version     = "..."
 coredns_version     = "..."
 kube_proxy_version  = "..."
 ```
 
-All must be bumped together in a single apply - EKS rejects add-on versions ahead of the control plane.
+- Always bump `kube_proxy_version`. Bump the others only if below the target's default, never downgrade.
+- The plan should only change `aws_eks_cluster.cluster` and the `aws_eks_addon` resources.
+- CI applies it on merge (~15 min). It can't be cancelled.
 
-## 4. Update Karpenter AMIs
-
-`apps/karpenter/ec2nodeclass.yaml` - CPU nodes:
-
-```yaml
-amiSelectorTerms:
-  - alias: al2023@vYYYYMMDD   # date from step 2 release_version
-```
-
-`apps/karpenter/gpu-ec2nodeclass.yaml` - GPU nodes:
-
-```yaml
-amiSelectorTerms:
-  - id: ami-xxxxxxxxx   # AMI ID from step 2 image_id
-```
-
-## 5. Apply Terraform
+If CI fails, apply locally:
 
 ```bash
-tofu -chdir=terraform -var-file vars/production.tfvars plan
-tofu -chdir=terraform -var-file vars/production.tfvars apply
+cd terraform
+tofu init -var-file=vars/production.tfvars
+tofu plan -var-file=vars/production.tfvars -out=upgrade.tfplan
+tofu apply upgrade.tfplan
 ```
 
-Control plane goes to $TARGET first (~10-15 min), then add-ons roll.
+## 4. Core node group
 
-## 6. Upgrade the managed core nodegroup
+EKS cordons **all** old nodes at once, then drains them one by one. If a CNPG primary and its replica are both on old nodes, the PDB blocks the drain and the update fails with `PodEvictionFailure` after 15 min. `scripts/cnpg-move-replicas.sh` moves the replicas to the new nodes first so the primaries can switch over.
 
-**Important**: always pass `--kubernetes-version`. If you omit it, EKS defaults to the current cluster version and rolls nodes for no version change.
+1. Check no ScaleODM job is running (no `scaleodm-*` nodeclaims) and do a dry run (should say "No cordoned nodes"):
+
+   ```bash
+   kubectl --context $CONTEXT get nodeclaims
+   CONTEXT=$CONTEXT ./scripts/cnpg-move-replicas.sh
+   ```
+
+2. Start the update:
+
+   ```bash
+   aws eks update-nodegroup-version --region $REGION \
+     --cluster-name $CLUSTER --nodegroup-name core \
+     --kubernetes-version $TARGET --release-version <release_version from section 2>
+   ```
+
+3. Watch progress in a second terminal:
+
+   ```bash
+   CONTEXT=$CONTEXT ./scripts/cnpg-roll-watch.sh
+   ```
+
+4. Once the old nodes are cordoned (~1 min), run the dry run again. If every AZ has a new node:
+
+   ```bash
+   CONTEXT=$CONTEXT DRY_RUN=0 ./scripts/cnpg-move-replicas.sh
+   ```
+
+5. Wait until the update is `Successful`:
+
+   ```bash
+   aws eks describe-update --region $REGION --name $CLUSTER --nodegroup-name core \
+     --update-id <update-id> --query 'update.[status,errors]'
+   ```
+
+**Never use `--force` or disable PDBs**, recent writes can be lost.
+
+Expect ~5 min per node. If the update fails, EKS rolls back. Fix the cause and run it again.
+
+## 5. Karpenter AMIs
+
+After the node group is done (and no `scaleodm-*` nodeclaims exist):
+
+| File | Value |
+|---|---|
+| `apps/karpenter/ec2nodeclass.yaml` | `alias: al2023@vYYYYMMDD` |
+| `apps/karpenter/scaleodm-ec2nodeclass.yaml` | same alias |
+| `apps/karpenter/gpu-ec2nodeclass.yaml` | `id: <NVIDIA AMI>` |
+
+Karpenter replaces its nodes once Argo syncs.
+
+## 6. Verify
 
 ```bash
-aws eks update-nodegroup-version --region $REGION \
-  --cluster-name $CLUSTER --nodegroup-name core \
-  --kubernetes-version $TARGET
+kubectl --context $CONTEXT get nodes -o wide
+kubectl --context $CONTEXT get pods -A --field-selector=status.phase=Pending
+kubectl --context $CONTEXT get clusters.postgresql.cnpg.io -n postgres
+kubectl --context $CONTEXT get applications -n argocd
 ```
 
-Watch progress:
-
-```bash
-aws eks describe-update --region $REGION \
-  --name $CLUSTER --nodegroup-name core \
-  --update-id <update-id-from-previous-output> \
-  --query 'update.status'
-```
-
-Nodes drain and re-launch one at a time (respects PDBs), ~10-15 min for 5 nodes.
-
-## 7. Roll Karpenter nodes
-
-Once Argo syncs the new AMI selectors from step 4, existing Karpenter nodes are marked "drifted" and replaced automatically. Watch:
-
-```bash
-kubectl get nodes -w
-kubectl get nodeclaim
-```
-
-If replacement is too slow, `kubectl cordon` + `kubectl drain` old nodes manually.
-
-## 8. Verify
-
-```bash
-kubectl get nodes -o wide                                            # all on target version
-kubectl get pods -A --field-selector=status.phase!=Running           # nothing stuck
-kubectl get clusters.postgresql.cnpg.io -A                           # CNPG healthy
-aws eks list-addons --region $REGION --cluster-name $CLUSTER
-aws eks list-insights --region $REGION --cluster-name $CLUSTER \
-  --query 'insights[?insightStatus.status!=`PASSING`]'
-```
-
-All Argo apps should show `Synced/Healthy`. Insights warnings may take up to a day to clear after the underlying condition is fixed.
+Insights can take up to a day to update.
 
 ## Notes
 
-- All four EKS add-ons (`aws-ebs-csi-driver`, `vpc-cni`, `coredns`, `kube-proxy`) are Terraform-managed. Version bumps are variable changes only.
-- New `aws_iam_role` or `aws_eks_addon` resources must carry `tags = { project = "k8s-control" }` - the CI role's IAM policy requires that tag on create actions. Copy the pattern from `terraform/addons.tf`.
-- Skew tolerance: `kube-proxy` must match the control plane's minor (or be at most 1 behind); `coredns` and `vpc-cni` tolerate wider skew.
-- Nodegroup version updates can't be cancelled once started. Double-check the command before hitting enter.
+- All four EKS add-ons are Terraform-managed. Version bumps are variable changes only.
+- New `aws_iam_role` or `aws_eks_addon` resources need `tags = { project = "k8s-control" }` (required by the CI role). Copy the pattern from `terraform/addons.tf`.
+- A node group update can't be cancelled once started. Double-check the command before running it.
+- Steps 3 and 4 can be on different days.
+- The control plane can be rolled back one version within 7 days, see the [EKS rollback docs](https://docs.aws.amazon.com/eks/latest/userguide/rollback-cluster.html).
