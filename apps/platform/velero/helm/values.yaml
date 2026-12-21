@@ -76,6 +76,7 @@ configMaps:
           - conditions:
               storageClass:
                 - gp3-ephemeral
+                - scaleodm-workspace
             action:
               type: skip
           - conditions:
