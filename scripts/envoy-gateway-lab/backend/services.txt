@@ -1,0 +1,19 @@
+# The Services that HOT's Ingresses point at. Read by deploy.sh and server.py.
+# namespace        service                        port   port name  backend port
+oam                eoapi-stac                     8080   http       9001
+oam                eoapi-raster                   8080   http       9002
+oam                eoapi-doc-server               80     http       9003
+oam                eoapi-browser                  8080   http       9004
+oam                stac-map                       80     http       9005
+fair-prod          fair-eoapi-stac                8080   http       9006
+fair-prod          fair-eoapi-browser             8080   http       9007
+odm                scaleodm                       31100  http       9008
+field              qfield-ws-livefield-ws-chart   8001   http       9009
+login-staging      login-staging-backend          8000   http       9010
+login-staging      login-staging-frontend         80     http       9011
+knative-serving    kourier                        80     http       9012
+login              login-prod-backend             8000   http       9013
+login              login-prod-frontend            80     http       9014
+login              hanko-public                   80     http       9015
+oam-staging        uploader-api                   8080   http       9016
+oam-staging        uploader-api-rustfs-svc        9000   endpoint   9017

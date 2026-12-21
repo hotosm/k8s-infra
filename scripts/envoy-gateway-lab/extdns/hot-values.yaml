@@ -1,0 +1,35 @@
+fullnameOverride: external-dns
+provider: aws
+annotationFilter: true # only provision DNS for Ingress with annotations
+registry: txt
+txtOwnerId: eks-prod-external-dns
+policy: upsert-only # don’t delete records it didn’t create
+interval: 1m
+sources:
+  - ingress
+  - service
+domainFilters:
+  - k8s-prod.hotosm.org
+  - imagery.hotosm.org
+  - login.hotosm.org
+  - field.hotosm.org
+  - drone.hotosm.org
+  - sandbox.hotosm.org
+  - export.hotosm.org
+  - ai.hotosm.org
+  - website.hotosm.org
+aws:
+  zoneType: public
+env:
+  - name: AWS_DEFAULT_REGION
+    value: us-east-1
+  - name: AWS_SHARED_CREDENTIALS_FILE
+    value: /.aws/credentials
+extraVolumeMounts:
+  - name: aws-credentials
+    mountPath: /.aws
+    readOnly: true
+extraVolumes:
+  - name: aws-credentials
+    secret:
+      secretName: external-dns-aws-creds

@@ -1,0 +1,6 @@
+# The only issuer in the lab: a local CA. The CA key pair is made by run.sh in .work/certs-lab/ and stored as Secret lab-ca.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: {name: lab-ca}
+spec:
+  ca: {secretName: lab-ca}

@@ -1,0 +1,2 @@
+# Same, WITHOUT --gateway-label-filter.
+sources: [ingress, service, gateway-httproute]

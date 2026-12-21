@@ -1,0 +1,132 @@
+# Portable Gateway for the HOT Ingress hosts (Gateway API v1.6.1, standard channel).
+# Placeholders, filled in by render.sh: @CLASS@ (gatewayClassName), @HTTP_PORT@, @HTTPS_PORT@ (listener ports).
+# One HTTP listener (only used for the HTTP to HTTPS redirects) and one HTTPS listener per host.
+# allowedRoutes: All, because every HTTPRoute lives in the namespace of its backend Service.
+# TLS Secrets live in those namespaces too; each needs a ReferenceGrant (in the HTTPRoute file of the host).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: hot-gateway
+  namespace: gateway-system
+spec:
+  gatewayClassName: '@CLASS@'
+  listeners:
+  - name: http
+    port: '@HTTP_PORT@'
+    protocol: HTTP
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-stac-ai
+    hostname: stac.ai.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: fair-prod-eoapi-tls
+        namespace: fair-prod
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-live-field
+    hostname: live.field.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: qfield-ws-livefield-tls
+        namespace: field
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-predict-wildcard
+    hostname: '*.predict.ai.hotosm.org'
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: fair-predict-wildcard-tls
+        namespace: knative-serving
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-staging-login
+    hostname: staging.login.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: login-staging-host-tls
+        namespace: login-staging
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-login
+    hostname: login.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: login-prod-backend-tls
+        namespace: login
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-upload-stage-imagery
+    hostname: upload.stage.imagery.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: uploader-api-staging-tls
+        namespace: oam-staging
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-s3-stage-imagery
+    hostname: s3.stage.imagery.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: oam-s3-staging-tls
+        namespace: oam-staging
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-api-imagery
+    hostname: api.imagery.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: eoapi-tls
+        namespace: oam
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-processing-drone
+    hostname: processing.drone.hotosm.org
+    port: '@HTTPS_PORT@'
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: scaleodm-tls
+        namespace: odm
+    allowedRoutes:
+      namespaces:
+        from: All

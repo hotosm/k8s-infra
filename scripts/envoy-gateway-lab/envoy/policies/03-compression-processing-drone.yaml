@@ -1,0 +1,38 @@
+# 03 Opt-in response compression, one route. Off everywhere else.
+#
+# Why opt-in: a compressor makes Envoy Gateway remove the request's Accept-Encoding before it reaches the backend
+# (internal/xds/translator/compressor.go, patchRoute), so an app that compresses itself is never asked to, and Envoy's
+# built-in content-type list has no GeoJSON or vector tile. Turn it on only for a route whose app does not compress.
+# Do NOT turn it on for the OAM STAC/raster routes (api.imagery: Brotli middleware in stac-api, compression in titiler)
+# or for the S3 route (Accept-Encoding is part of what signed clients send).
+#
+# Why this route: no R8 compression case uses processing.drone.hotosm.org (all 7 use stac.ai.hotosm.org, which has
+# its own default off), and it is not an OAM route or the S3 route. Its app (scaleodm UI and
+# JSON API) is not known to compress; check that before copying this to production. It is an example of the pattern.
+#
+# One BackendTrafficPolicy per target: this one targets only HTTPRoute processing-drone; 01 targets the Gateway and 02
+# targets live-field, so there is no clash. mergeType StrategicMerge keeps 01's requestTimeout 0s and
+# streamIdleTimeout 300s on this route (checked in the live config with checks/compression-optin.sh).
+# Without mergeType this policy would replace 01 for this route and the timeouts would be lost (see 02). If a route needs compression AND its own timeout, put both in one policy.
+#
+# CRD: BackendTrafficPolicy spec.compressor (api/v1alpha1/compression_types.go, v1.10.1) and spec.mergeType.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: processing-drone-compression
+  namespace: odm
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: processing-drone
+  compressor:
+  - type: Brotli
+    brotli:
+      quality: 4
+    minContentLength: 1024
+  - type: Gzip
+    gzip:
+      compressionLevel: 5
+    minContentLength: 1024

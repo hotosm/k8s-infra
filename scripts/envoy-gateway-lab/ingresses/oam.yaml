@@ -1,0 +1,108 @@
+---
+# Source: eoapi/templates/networking/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eoapi-ingress
+  labels:
+    app: eoapi-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/hostname: api.imagery.hotosm.org
+    external-dns.alpha.kubernetes.io/ttl: "300"
+    nginx.ingress.kubernetes.io/enable-access-log: "true"
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+spec:
+  ingressClassName: nginx
+  rules:
+    -
+      host: api.imagery.hotosm.org
+      http:
+        paths:
+          
+          - pathType: ImplementationSpecific
+            path: /stac(/|$)(.*)
+            backend:
+              service:
+                name: eoapi-stac
+                port:
+                  number: 8080
+          - pathType: ImplementationSpecific
+            path: /raster(/|$)(.*)
+            backend:
+              service:
+                name: eoapi-raster
+                port:
+                  number: 8080
+          - pathType: Prefix
+            path: "/"
+            backend:
+              service:
+                name: eoapi-doc-server
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - api.imagery.hotosm.org
+      secretName: eoapi-tls
+---
+# stac-browser, served at https://api.imagery.hotosm.org/browser/
+#
+# The chart's own /browser path is disabled in eoapi/helm/values.yaml: its
+# Ingress carries rewrite-target /$2, which strips the prefix, but the image
+# serves under /browser/ (SB_pathPrefix baked in) and emits /browser/* asset
+# URLs. This Ingress passes the path through untouched.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eoapi-browser
+  namespace: oam
+  annotations:
+    nginx.ingress.kubernetes.io/enable-access-log: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.imagery.hotosm.org
+      secretName: eoapi-tls
+  rules:
+    - host: api.imagery.hotosm.org
+      http:
+        paths:
+          - path: /browser
+            pathType: Prefix
+            backend:
+              service:
+                name: eoapi-browser
+                port:
+                  number: 8080
+---
+# nginx merges path rules across Ingresses sharing a host, so this adds `/map`
+# without touching the eoapi chart. Host/TLS must match eoapi/helm/values.yaml.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stac-map
+  namespace: oam
+  annotations:
+    nginx.ingress.kubernetes.io/enable-access-log: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.imagery.hotosm.org
+      secretName: eoapi-tls
+  rules:
+    - host: api.imagery.hotosm.org
+      http:
+        paths:
+          - path: /map
+            pathType: Prefix
+            backend:
+              service:
+                name: stac-map
+                port:
+                  name: http

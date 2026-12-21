@@ -1,0 +1,18 @@
+# Overlay on hot-values.yaml (HOT's values, copied unchanged). Every line here is a lab change:
+interval: 10s            # HOT: 1m. Shorter, so a step takes seconds.
+logLevel: debug          # HOT: default (info). Debug shows what each source and the plan decide.
+labelFilter: extdns-lab=1   # new. Only objects carrying this label are read, so the lab's real Ingresses, Gateway and routes are ignored.
+image:
+  tag: "v0.18.0@sha256:f90738b35be265d50141d5c21e6f6049c3da7cd761682c40214117a2951b80bc"   # chart default tag, pinned by digest
+env:                     # HOT's two entries, plus the fake endpoint (a list replaces the whole list)
+  - name: AWS_DEFAULT_REGION
+    value: us-east-1
+  - name: AWS_SHARED_CREDENTIALS_FILE
+    value: /.aws/credentials
+  - name: AWS_ENDPOINT_URL
+    value: http://10.43.250.50:5000
+initContainers:          # new. Waits 20 s so the egress lock (NetworkPolicy) is in force before external-dns makes its first call.
+  - name: wait-for-egress-lock
+    image: placeholder   # set from PYTHON_IMAGE in versions.env by install_edns
+    command: ["sleep", "20"]
+    securityContext: {runAsUser: 65534, runAsNonRoot: true}

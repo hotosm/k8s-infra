@@ -1,0 +1,9 @@
+# Lab values for the gateway-helm chart v1.10.1 (the controller only; the proxy is set in proxy.yaml).
+# One controller replica is already the chart default, written out here so it is visible.
+deployment:
+  replicas: 1
+  envoyGateway:
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      # The chart's own limit is 1024Mi. 512Mi leaves room in the 2 GB lab container; raise it if the controller is OOM-killed.
+      limits: {memory: 512Mi}
