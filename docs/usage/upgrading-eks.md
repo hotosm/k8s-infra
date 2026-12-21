@@ -133,10 +133,10 @@ EKS cordons **all** old nodes at once, then drains them one by one. If a CNPG pr
      --kubernetes-version $TARGET --release-version <release_version from section 2>
    ```
 
-3. Watch progress in a second terminal:
+3. Watch the databases in a second terminal (status and primary of each cluster):
 
    ```bash
-   CONTEXT=$CONTEXT ./scripts/cnpg-roll-watch.sh
+   kubectl --context $CONTEXT get clusters.postgresql.cnpg.io -n postgres -w
    ```
 
 4. Once the old nodes are cordoned (~1 min), run the dry run again. If every AZ has a new node:
