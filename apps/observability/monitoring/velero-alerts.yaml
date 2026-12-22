@@ -1,0 +1,37 @@
+# Alerts for the daily Velero backup.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: velero-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: velero
+      rules:
+        # Page when no daily backup has succeeded for 26h.
+        - alert: VeleroDailyBackupMissing
+          expr: |
+            (time() - velero_backup_last_successful_timestamp{schedule="velero-daily"}) > 26 * 3600
+            or
+            absent(velero_backup_last_successful_timestamp{schedule="velero-daily"})
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "No successful Velero daily backup in the last 26h"
+            description: >-
+              kubectl -n velero get backups.velero.io --sort-by=.metadata.creationTimestamp
+              (use backups.velero.io, plain "backups" is CNPG's). Then
+              velero backup describe <name> --details for the errors.
+
+        # Early warning, UI only.
+        - alert: VeleroBackupPartiallyFailed
+          expr: increase(velero_backup_partial_failure_total{schedule="velero-daily"}[1d]) > 0
+          labels:
+            severity: info
+          annotations:
+            summary: "A Velero daily backup partially failed"
+            description: >-
+              Some volumes were not backed up. velero backup describe <name> --details.
