@@ -41,7 +41,9 @@ initContainers:
         name: plugins
 
 metrics:
-  enabled: false
+  enabled: true
+  serviceMonitor:
+    enabled: true
 
 # Volumes the daily backup skips
 configMaps:
