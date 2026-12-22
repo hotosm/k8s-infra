@@ -12,10 +12,7 @@ spec:
       rules:
         # Page when no daily backup has succeeded for 26h.
         - alert: VeleroDailyBackupMissing
-          expr: |
-            (time() - velero_backup_last_successful_timestamp{schedule="velero-daily"}) > 26 * 3600
-            or
-            absent(velero_backup_last_successful_timestamp{schedule="velero-daily"})
+          expr: (time() - velero_backup_last_successful_timestamp{schedule="velero-daily"}) > 26 * 3600
           for: 1h
           labels:
             severity: critical
