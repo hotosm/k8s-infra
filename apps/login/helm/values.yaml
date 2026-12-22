@@ -14,6 +14,7 @@ env:
   OSM_URL: "https://www.openstreetmap.org"
   OSM_SCOPE: "read_prefs"
   LOG_LEVEL: "INFO"
+  CORS_ORIGINS: "https://login.hotosm.org,https://portal.hotosm.org,https://chatmap.hotosm.org,https://fair.hotosm.org,https://ai.hotosm.org,https://umap.hotosm.org,https://field.hotosm.org,https://fieldtm.hotosm.org,https://export.hotosm.org,https://imagery.hotosm.org,https://upload.imagery.hotosm.org,https://drone.hotosm.org"
   ADMIN_EMAILS: "hernangigena@gmail.com,justina@animus.com.ar,andreatchirillano@hotmail.com,emilio.mariscal@hotosm.org,dakota.benjamin@hotosm.org,sam.woodcock@hotosm.org"
   DRONETM_BACKEND_URL: "https://api.drone.hotosm.org"
   FAIR_BACKEND_URL: "https://api.ai.hotosm.org"
