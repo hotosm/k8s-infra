@@ -14,8 +14,8 @@ windmill:
       replicas: 2
       resources:
         requests:
-          cpu: "0.5"
-          memory: "256Mi"
+          cpu: "200m"
+          memory: "1Gi"
         limits:
           cpu: "2"
           memory: "2Gi"
