@@ -10,7 +10,7 @@
 # Namespace defaults to the current kubectl context. Overrides:
 # ARGO_LOGS_BUCKET, ARGO_LOGS_REGION.
 #
-#   ln -s (pwd)/scripts/wflogs.fish ~/.config/fish/functions/wflogs.fish
+#   ln -s (pwd)/scripts/k8s-helpers/wflogs.fish ~/.config/fish/functions/wflogs.fish
 #   wflogs geotiff-dd4fd29b-17af-4608-a705-1e7939628119
 #
 # ./argo-workflow-logs.sh is the same thing for bash.

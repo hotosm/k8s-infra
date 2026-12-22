@@ -9,7 +9,7 @@ Persistent state:
 ## S3 bucket (one-off)
 
 ```bash
-cd scripts
+cd scripts/aws-helpers
 bash create-s3-bucket.sh hotosm-fair-mlflow
 bash add-s3-intelligent-tiering.sh hotosm-fair-mlflow
 ```

@@ -18,7 +18,7 @@ set -euo pipefail
 # ARGO_LOGS_BUCKET, ARGO_LOGS_REGION.
 #
 # Fish users: ./wflogs.fish is the same thing as an autoloaded function.
-#   ln -s "$PWD/scripts/wflogs.fish" ~/.config/fish/functions/wflogs.fish
+#   ln -s "$PWD/scripts/k8s-helpers/wflogs.fish" ~/.config/fish/functions/wflogs.fish
 #   wflogs <workflow-name> [namespace]
 # -------------------------------------------------------------
 
