@@ -38,6 +38,7 @@ backend:
   env:
     DEBUG: "false"
     AUTH_PROVIDER: "hanko"
+    ADMIN_EMAILS: "hernangigena@gmail.com,justina@animus.com.ar,emilio.mariscal@hotosm.org,dakota.benjamin@hotosm.org,sam.woodcock@hotosm.org,kshitij.sharma@hotosm.org"
     HANKO_API_URL: "https://login.hotosm.org"
     COOKIE_DOMAIN: ".hotosm.org"
     OSM_LOGIN_REDIRECT_URI: "https://ai.hotosm.org/authenticate/"
