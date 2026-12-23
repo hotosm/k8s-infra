@@ -30,6 +30,11 @@ backend:
   knativeReconcile:
     enabled: true
 
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1Gi
+
   env:
     DEBUG: "false"
     AUTH_PROVIDER: "hanko"
