@@ -15,6 +15,11 @@ spec:
       targetRevision: "*"
       helm:
         releaseName: xlsforms-builder
+        valuesObject:
+          resources:
+            llama:
+              requests:
+                cpu: 100m
         # valueFiles:
         #   - $k8s-infra/apps/xlsforms-builder/helm/values.yaml
 
