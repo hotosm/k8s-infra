@@ -48,4 +48,4 @@ resources:
     memory: 1.5Gi
   requests:
     cpu: 100m
-    memory: 256Mi
+    memory: 1Gi

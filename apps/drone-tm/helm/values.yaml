@@ -80,7 +80,7 @@ backend:
       memory: 1.5Gi
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 512Mi
   # FIXME enable autoscaling at some point
   autoscaling:
     enabled: false
@@ -100,7 +100,7 @@ worker:
       ephemeral-storage: 25Gi
     requests:
       cpu: 500m
-      memory: 512Mi
+      memory: 2Gi
       ephemeral-storage: 15Gi
   # FIXME enable autoscaling at some point
   autoscaling:
