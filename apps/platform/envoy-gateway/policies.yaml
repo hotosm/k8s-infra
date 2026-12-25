@@ -1,0 +1,62 @@
+# Gateway-wide policies for hot-gateway. They need the CRDs from envoy-gateway-crds.yaml.
+# Sync wave 1: on delete, these should go before the controller (wave 0; not tested).
+---
+# Timeouts. Envoy's route timeout defaults to 15 s for the whole response, so a
+# slow tile or download would be cut. requestTimeout 0s turns that limit off, as
+# nginx's per-read timeout effectively does. streamIdleTimeout keeps a limit:
+# a stream with no data for 300 s is closed (the NLB's idle timeout is 350 s,
+# so this limit applies first). Routes can set their own.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: gateway-timeouts
+  namespace: gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: hot-gateway
+  timeout:
+    http:
+      requestTimeout: 0s
+      streamIdleTimeout: 300s
+---
+# Client headers, as nginx sets them.
+# X-Real-IP: the NLB with externalTrafficPolicy Local should pass the real client
+# IP (nginx today sees a node IP). Not tested on AWS yet.
+# X-Forwarded-Port 443 and the https scheme headers assume HTTPS listeners. The
+# only listener now is HTTP and no route is attached. Revisit before the first
+# HTTPRoute attaches, especially if any route is served over plain HTTP.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: gateway-client-headers
+  namespace: gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: hot-gateway
+  headers:
+    earlyRequestHeaders:
+      remove:
+        - X-Forwarded-For
+        - Forwarded
+      set:
+        - name: X-Forwarded-Host
+          value: '%REQ(:AUTHORITY)%'
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: 'https'
+        - name: X-Scheme
+          value: 'https'
+        - name: X-Real-IP
+          value: '%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%'
+    withUnderscoresAction: DropHeader
