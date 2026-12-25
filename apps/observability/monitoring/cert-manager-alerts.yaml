@@ -1,0 +1,41 @@
+# Alerts for TLS certificates issued by cert-manager.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cert-manager-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: cert-manager
+      rules:
+        # Page when a certificate has not been Ready for 2h.
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 2h
+          labels:
+            severity: critical
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} not Ready for 2h"
+            description: kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }}
+
+        # Page when a certificate expires in under 14 days (renewal starts at 30).
+        - alert: CertificateExpiringSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 86400
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in under 14 days"
+            description: kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }}
+
+        # Page when cert-manager metrics are missing, so the alerts above can't fire.
+        - alert: CertManagerMetricsMissing
+          expr: absent(up{namespace="cert-manager", job="cert-manager"} == 1)
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "No cert-manager metrics for 1h"
+            description: kubectl -n cert-manager get pods
