@@ -9,7 +9,7 @@ spec:
     # Helm chart + values
     - repoURL: https://charts.jetstack.io
       chart: cert-manager
-      targetRevision: v1.17.1
+      targetRevision: v1.18.6
       helm:
         releaseName: cert-manager
         valuesObject:
