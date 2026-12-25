@@ -14,6 +14,12 @@ spec:
         releaseName: cert-manager
         valuesObject:
           installCRDs: true
+          # Prometheus scrapes cert-manager metrics (for cert alerts).
+          # honorLabels: keep the certificate's namespace, not "cert-manager".
+          prometheus:
+            servicemonitor:
+              enabled: true
+              honorLabels: true
 
     # Extra resources (ClusterIssuers, etc.)
     - repoURL: https://github.com/hotosm/k8s-infra.git
