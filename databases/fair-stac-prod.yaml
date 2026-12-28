@@ -84,6 +84,7 @@ spec:
   resources:
     requests:
       cpu: 100m
+      memory: 256Mi
 
   # Databases stay on the fixed core nodes, never on Karpenter autoscale nodes.
   affinity:
