@@ -1,0 +1,27 @@
+# Shared Gateway, HTTP only. No routes and no HTTPS listener yet, so it serves
+# Envoy's 404 for every request. Creating it makes a second load balancer.
+# Sync wave 1 on every object here: on delete, ArgoCD should remove these before the controller (wave 0; not tested).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: hot-gateway
+  namespace: gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  gatewayClassName: envoy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All

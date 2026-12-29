@@ -1,0 +1,24 @@
+# https://github.com/envoyproxy/gateway/blob/v1.10.1/charts/gateway-helm/values.yaml
+# Controller only. The proxy is set in ../gatewayclass.yaml.
+
+# CRDs come from apps/platform/envoy-gateway-crds.yaml
+crds:
+  enabled: false
+
+podDisruptionBudget:
+  minAvailable: 1
+
+deployment:
+  replicas: 2
+  envoyGateway:
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {memory: 1024Mi}
+  pod:
+    # Spread over zones, as for nginx in terraform/helm-repos.tf
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels: {app.kubernetes.io/name: gateway-helm, app.kubernetes.io/instance: envoy-gateway}
