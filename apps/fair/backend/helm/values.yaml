@@ -83,6 +83,7 @@ frontend:
   runtimeEnv:
     VITE_BASE_API_URL: "https://api.ai.hotosm.org/api/v1/"
     VITE_FAIR_STAC_CATALOG_BASE_URL: "https://stac.ai.hotosm.org/stac"
+    VITE_FAIR_STAC_BROWSER_URL: "https://stac.ai.hotosm.org/browser/"
     VITE_HANKO_URL: "https://login.hotosm.org"
     VITE_AUTH_PROVIDER: "hanko"
     VITE_FAIR_PROD_URL: "https://ai.hotosm.org"

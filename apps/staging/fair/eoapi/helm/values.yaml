@@ -145,7 +145,8 @@ apiServices:
   - stac
   # - vector
 browser:
-  enabled: false
+  enabled: true
+  catalogUrl: "https://stac.stage.ai.hotosm.org/stac/"
 docServer:
   enabled: false
 raster:
