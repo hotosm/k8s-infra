@@ -37,6 +37,17 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "data_stores_encry
   }
 }
 
+# Lets the staging frontend fetch artifacts, such as training metrics, through presigned URLs
+resource "aws_s3_bucket_cors_configuration" "data_stores_cors" {
+  for_each = aws_s3_bucket.data_stores
+
+  bucket = each.value.id
+  cors_rule {
+    allowed_methods = ["GET", "HEAD"]
+    allowed_origins = ["https://stage.ai.hotosm.org"]
+  }
+}
+
 # Define the IAM Policy for S3 Access
 resource "aws_iam_policy" "eks_s3_access" {
   count = length(var.bucket_names) > 0 ? 1 : 0
