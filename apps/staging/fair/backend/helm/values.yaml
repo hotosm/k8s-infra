@@ -9,6 +9,7 @@ ingress:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     external-dns.alpha.kubernetes.io/hostname: stage.ai.hotosm.org
     external-dns.alpha.kubernetes.io/ttl: "300"
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
   hosts:
     - host: stage.ai.hotosm.org
       paths:
@@ -34,6 +35,7 @@ backend:
 
   env:
     DEBUG: "true"
+    FAIR_ADMIN_OSM_IDS: "7004124"
     AUTH_PROVIDER: "hanko"
     HANKO_API_URL: "https://dev.login.hotosm.org"
     COOKIE_DOMAIN: ".hotosm.org"

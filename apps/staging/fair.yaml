@@ -34,6 +34,8 @@ spec:
           helm:
             releaseName: fair
             valueFiles:
+              # First, so the staging values below win on any key both set.
+              - $previews/previews.yaml
               - $k8s-infra/apps/staging/fair/backend/helm/values.yaml
             parameters:
               # Both images are published via a shared workflow, same version num.
@@ -73,6 +75,11 @@ spec:
         - repoURL: https://github.com/hotosm/k8s-infra.git
           targetRevision: HEAD
           ref: k8s-infra
+
+        # fAIr-models CI writes backend.previewModels here when a maintainer labels a PR `preview`.
+        - repoURL: https://github.com/hotosm/fAIr-models.git
+          targetRevision: staging-previews
+          ref: previews
 
         # Extras: bootstrap, zenml RBAC, sealed secrets. Non-recursive.
         - repoURL: https://github.com/hotosm/k8s-infra.git
