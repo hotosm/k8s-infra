@@ -63,7 +63,7 @@ Check every operator supports the target version and upgrade it first if not. Ka
 ```bash
 kubectl --context $CONTEXT get clusters.postgresql.cnpg.io -n postgres  # healthy, prod DBs with 2 instances
 kubectl --context $CONTEXT get pdb -A                                    # 0 allowed disruptions blocks the drain
-bash scripts/verify-cnpg-backups.sh  # backups archiving (uses the current kube context)
+bash scripts/k8s-helpers/verify-cnpg-backups.sh  # backups archiving (uses the current kube context)
 ```
 
 - Check node capacity: the first new node in each AZ takes everything drained in that AZ.
@@ -116,13 +116,13 @@ tofu apply upgrade.tfplan
 
 ## 4. Core node group
 
-EKS cordons **all** old nodes at once, then drains them one by one. If a CNPG primary and its replica are both on old nodes, the PDB blocks the drain and the update fails with `PodEvictionFailure` after 15 min. `scripts/cnpg-move-replicas.sh` moves the replicas to the new nodes first so the primaries can switch over.
+EKS cordons **all** old nodes at once, then drains them one by one. If a CNPG primary and its replica are both on old nodes, the PDB blocks the drain and the update fails with `PodEvictionFailure` after 15 min. `scripts/infra-upgrades/cnpg-move-replicas.sh` moves the replicas to the new nodes first so the primaries can switch over.
 
 1. Check no ScaleODM job is running (no `scaleodm-*` nodeclaims) and do a dry run (should say "No cordoned nodes"):
 
    ```bash
    kubectl --context $CONTEXT get nodeclaims
-   CONTEXT=$CONTEXT ./scripts/cnpg-move-replicas.sh
+   CONTEXT=$CONTEXT ./scripts/infra-upgrades/cnpg-move-replicas.sh
    ```
 
 2. Start the update:
@@ -142,7 +142,7 @@ EKS cordons **all** old nodes at once, then drains them one by one. If a CNPG pr
 4. Once the old nodes are cordoned (~1 min), run the dry run again. If every AZ has a new node:
 
    ```bash
-   CONTEXT=$CONTEXT DRY_RUN=0 ./scripts/cnpg-move-replicas.sh
+   CONTEXT=$CONTEXT DRY_RUN=0 ./scripts/infra-upgrades/cnpg-move-replicas.sh
    ```
 
 5. Wait until the update is `Successful`:

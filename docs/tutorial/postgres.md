@@ -55,7 +55,7 @@ orphans every base backup, leaving it unrestorable until the next one completes.
 
 A recovery that reports no backup found usually has the wrong `serverName`.
 Check with `aws s3 ls s3://hotosm-k8s-db-backup/fieldtm-prod/`, then confirm the
-new prefix archives with `bash scripts/verify-cnpg-backups.sh fieldtm-db-prod`.
+new prefix archives with `bash scripts/k8s-helpers/verify-cnpg-backups.sh fieldtm-db-prod`.
 To rehearse, recover into a scratch Cluster with its own `ObjectStore`, then
 delete it.
 
@@ -195,13 +195,13 @@ Remove `databases/zenml-prod.yaml` and `databases/zenml-db-prod-creds.yaml`.
 ## Verifying backups and WAL archiving
 
 A successful base backup does not prove WAL archiving works, and a base backup
-without its WAL is unrestorable. `scripts/verify-cnpg-backups.sh` checks both —
+without its WAL is unrestorable. `scripts/k8s-helpers/verify-cnpg-backups.sh` checks both —
 its header comment explains why status pages can read green while archiving is
 completely broken.
 
 ```bash
-bash scripts/verify-cnpg-backups.sh                  # audit every cluster
-bash scripts/verify-cnpg-backups.sh mlflow-prod-db   # prove one really archives
+bash scripts/k8s-helpers/verify-cnpg-backups.sh                  # audit every cluster
+bash scripts/k8s-helpers/verify-cnpg-backups.sh mlflow-prod-db   # prove one really archives
 ```
 
 Run it after provisioning a cluster, and after changing an `ObjectStore` or
