@@ -1,0 +1,27 @@
+# Rate limit on the raster bbox endpoint (a public API), after the 2026-12-29 outage.
+# nginx only sees node IPs, so 1 req/s per node is roughly 15 req/s in total.
+# Above that it returns 503.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eoapi-raster-bbox
+  namespace: oam
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    # Same rewrite as the chart's /raster ingress
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/limit-rps: "1"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: api.imagery.hotosm.org
+      http:
+        paths:
+          - path: /raster(/|$)(collections/[^/]+/bbox/.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: eoapi-raster
+                port:
+                  number: 8080
