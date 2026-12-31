@@ -26,11 +26,21 @@ opencost:
   metrics:
     kubeStateMetrics:
       emitKsmV1Metrics: false
-      emitKsmV1MetricsOnly: false
+      # Needed for idle cost (node CPU and memory size)
+      emitKsmV1MetricsOnly: true
     serviceMonitor:
       enabled: true
       additionalLabels:
         release: prometheus
+      metricRelabelings:
+      # Drop metrics we already get from kube-state-metrics
+      - sourceLabels: [ __name__ ]
+        regex: kube_node_status_capacity|kube_node_status_allocatable|kube_node_labels|kube_pod_labels|kube_pod_owner
+        action: drop
+      # Drop Tailscale services because AWS doesn't charge for them
+      - sourceLabels: [ __name__, ingress_ip ]
+        regex: kubecost_load_balancer_cost;.+\.ts\.net
+        action: drop
 
   ui:
     enabled: true
