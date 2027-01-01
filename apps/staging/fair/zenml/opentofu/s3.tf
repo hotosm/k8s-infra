@@ -37,14 +37,14 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "data_stores_encry
   }
 }
 
-# Lets the staging frontend fetch artifacts, such as training metrics, through presigned URLs
+# Lets the staging frontend fetch artifacts through presigned URLs. Any origin: redirects send "Origin: null".
 resource "aws_s3_bucket_cors_configuration" "data_stores_cors" {
   for_each = aws_s3_bucket.data_stores
 
   bucket = each.value.id
   cors_rule {
     allowed_methods = ["GET", "HEAD"]
-    allowed_origins = ["https://stage.ai.hotosm.org"]
+    allowed_origins = ["*"]
   }
 }
 
